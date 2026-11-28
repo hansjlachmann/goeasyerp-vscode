@@ -242,6 +242,15 @@ describe(`a new app on base ${version}`, () => {
       'tables/18-customer-status.extend.yaml',
       text('ge-tableext', { field: 50011 }).replaceAll('sn_points', 'sn_status'),
     );
+    await put('tables/18-customer-text.extend.yaml', text('ge-tableext-text', { field: 50012 }));
+    // The other choice of type.
+    await put(
+      'tables/18-customer-code.extend.yaml',
+      text('ge-tableext-text', { field: 50013 })
+        .replace('types.Text', 'types.Code')
+        .replaceAll('sn_description', 'sn_code'),
+    );
+    await put('pages/21-customer-card-field.extend.yaml', text('ge-pagefield'));
     await put('custom/pages/50000-sn-groups.yaml', text('ge-list'));
     await put('custom/pages/50001-sn-group-card.yaml', text('ge-card', { page: 50001 }));
     await put('pages/21-customer-card.extend.yaml', text('ge-pageext'));

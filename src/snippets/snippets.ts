@@ -72,6 +72,22 @@ export const SNIPPETS: Snippet[] = [
       ),
   },
   {
+    name: 'ge-tableext-text',
+    description: 'A text or code field on a table of the base',
+    where: 'tables',
+    body: ({ prefix, field }) =>
+      lines(
+        'extends_table: ${1:18}',
+        'fields:',
+        `  - name: ${prefix}_\${2:description}`,
+        `    no: ${field}`,
+        '    type: ${3|types.Text,types.Code|}',
+        `    db_name: ${prefix}_\${2:description}`,
+        '    length: ${4:100}',
+        '    caption: ${5:Description}$0',
+      ),
+  },
+  {
     name: 'ge-list',
     description: 'A list page',
     where: 'custom/pages',
@@ -136,6 +152,21 @@ export const SNIPPETS: Snippet[] = [
         '  - name: ${6:Salespeople}',
         '    in: ${7:Customer}',
         '    run_page: ${8:14}$0',
+      ),
+  },
+  {
+    name: 'ge-pagefield',
+    description: 'One field on a card page of the base',
+    where: 'pages',
+    body: ({ prefix }) =>
+      lines(
+        'extends: ${1:21}',
+        'layout:',
+        '  sections:',
+        '    - name: ${2:General}',
+        '      fields:',
+        `        - source: ${prefix}_\${3:description}`,
+        '          after: ${4:name}$0',
       ),
   },
   {

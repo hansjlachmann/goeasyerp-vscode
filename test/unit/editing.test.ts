@@ -72,7 +72,8 @@ describe('free numbers', () => {
 describe('snippets', () => {
   it('fit the folder of the file', () => {
     const names = (path: string) => snippetsFor(path).map((snippet) => snippet.name);
-    expect(names('tables/18-x.extend.yaml')).toEqual(['ge-tableext']);
+    expect(names('tables/18-x.extend.yaml')).toEqual(['ge-tableext', 'ge-tableext-text']);
+    expect(names('pages/21-x.extend.yaml')).toEqual(['ge-pageext', 'ge-pagefield']);
     expect(names('custom/pages/p.yaml')).toEqual(['ge-list', 'ge-card']);
     expect(names('register.go')).toContain('ge-tablelogic');
     expect(names('application.yaml')).toEqual([]);

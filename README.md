@@ -75,8 +75,10 @@ your app's prefix and the next free numbers.
 |---|---|---|
 | `ge-table` | `custom/tables/` | A table of your own |
 | `ge-tableext` | `tables/` | Fields on a base table |
+| `ge-tableext-text` | `tables/` | A text or code field on a base table |
 | `ge-list`, `ge-card` | `custom/pages/` | A list or card page |
 | `ge-pageext` | `pages/` | Fields, a section and a button on a base page |
+| `ge-pagefield` | `pages/` | One field on a base card page |
 | `ge-menu` | `menus/` | A main menu entry |
 | `ge-texts` | `translations/` | Texts in one language |
 | `ge-register` | Go files | The `Register` function |
