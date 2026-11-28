@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.3](https://github.com/hansjlachmann/goeasyerp-vscode/compare/goeasyerp-v0.1.2...goeasyerp-v0.1.3) (2026-11-28)
+
+
+### Bug Fixes
+
+* add the Snippets category and search keywords ([0913dc9](https://github.com/hansjlachmann/goeasyerp-vscode/commit/0913dc959a730f7d235103c5e8690e2e0feb6cf6))
+
 ## [0.1.2](https://github.com/hansjlachmann/goeasyerp-vscode/compare/goeasyerp-v0.1.1...goeasyerp-v0.1.2) (2026-11-28)
 
 
