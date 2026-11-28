@@ -22,12 +22,21 @@
   "categories": [
     "Programming Languages",
     "Debuggers",
+    "Snippets",
     "Other"
   ],
   "keywords": [
     "goeasyerp",
     "erp",
-    "go"
+    "go",
+    "business application",
+    "accounting",
+    "invoicing",
+    "inventory",
+    "logistics",
+    "finance",
+    "sales",
+    "purchasing"
   ],
   "engines": {
     "vscode": "^1.136.0"
