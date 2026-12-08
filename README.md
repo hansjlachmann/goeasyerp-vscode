@@ -47,6 +47,20 @@ In the app's folder the extension keeps its downloads in `.goeasyerp/`, writes `
 when it provides Go, sets `go.goroot` in the workspace settings. A new app's `.gitignore` leaves
 all three out of your repository.
 
+## Upgrading the local container
+
+To develop against a newer GoEasyERP version, replace the local container.
+**Removing a container deletes its database**, including everything you entered in GoEasyERP.
+Your app's files are not touched.
+
+1. Run **GoEasyERP: Remove Local Container**.
+2. Run **GoEasyERP: Create Local Container**, and choose the new version and the same port as
+   before. Note the password: you need it to log in to GoEasyERP in the browser.
+3. In your app's `go.mod`, set the version of `github.com/hansjlachmann/goeasyerp` to the new
+   one. If your app needs the new version, set `min_version` in `application.yaml` too.
+4. Run **GoEasyERP: Download Base**.
+5. Press **F5** to publish your app to the new container.
+
 ## Commands and keys
 
 | Command or key | Does |
