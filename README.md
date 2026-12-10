@@ -111,9 +111,10 @@ type part of the name, and the number is written for you. This works for `extend
 `custom/pages/`, which takes the table's name. Hover over a number to see the name. The lists come
 from the base application's source that **Download Base** fetched, for the version your app uses.
 
-On a page, `source:` offers the fields of the page's table, the base's and those your app added,
-and `after:` and `before:` offer the fields the page already has in that section, or in the list's
-columns.
+On a page, `source:` offers the fields of the page's table, the base's and those your app added.
+`after:` and `before:` offer what the page already has: the fields of that section or the list's
+columns, the sections, or the actions (those inside a menu button after its `in:`). `in:` offers
+the page's menu buttons.
 
 ## Checked YAML files
 

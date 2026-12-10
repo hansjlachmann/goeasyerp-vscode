@@ -15,7 +15,7 @@ import { compile } from '../../src/build/compile';
 import { AppError } from '../../src/base/problems';
 import { readCatalog } from '../../src/base/catalog';
 import { schemaName } from '../../src/base/schemas';
-import { pageLayout, tableFields } from '../../src/base/pagefields';
+import { actionNames, buttonNames, pageLayout, tableFields } from '../../src/base/pagefields';
 import { BaseWorkspace } from '../../src/base/workspace';
 import { goEnvironment, GoToolchains, type GoToolchain } from '../../src/go/toolchain';
 import { run } from '../../src/runner';
@@ -127,6 +127,9 @@ describe(`a new app on base ${version}`, () => {
     );
     const card = pageLayout(await readFile(pages.find((entry) => entry.id === 21)!.file!, 'utf8'));
     expect(card.sourceTable).toBe('Customer');
+    expect(card.sections.map((section) => section.name)).toContain('Communication');
+    expect(actionNames(card.actions, ['Customer'])).toContain('Ledger Entries');
+    expect(buttonNames(card.actions)).toContain('Customer');
     expect(card.sections.find((section) => section.name === 'General')?.sources).toContain(
       'credit_limit_lcy',
     );

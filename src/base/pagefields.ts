@@ -1,12 +1,4 @@
-import {
-  isMap,
-  isScalar,
-  isSeq,
-  LineCounter,
-  parse,
-  parseDocument,
-  type Document,
-} from "yaml";
+import { isMap, isScalar, isSeq, LineCounter, parse, parseDocument, type Document } from 'yaml';
 
 /** A field of a table, as a page names it: by its name. */
 export interface TableField {
@@ -17,8 +9,14 @@ export interface TableField {
 
 /** What a line of a page's file asks for. */
 export interface Slot {
-  /** `source` names a field of the table; `anchor` (after, before) names one the page has. */
-  kind: "source" | "anchor";
+  /**
+   * `source` names a field of the table; `anchor` (after, before) names a field the page has;
+   * `section` and `action` name the section or action a new one goes after or before; `button`
+   * names the menu button a new action goes into.
+   */
+  kind: 'source' | 'anchor' | 'section' | 'action' | 'button';
+  /** The menu button an action is added to (`in:`): its name, or the path of names. */
+  in?: string[];
   /** The card section the line is in; undefined in a list's repeater. */
   section?: string;
   repeater: boolean;
@@ -30,7 +28,7 @@ export interface Slot {
 
 type Path = (string | number)[];
 
-const KEYS = new Set(["source", "after", "before"]);
+const KEYS = new Set(['source', 'after', 'before', 'in']);
 
 /**
  * What the line of a page file is, when it is the `source`, `after` or `before` of a field of a
@@ -46,47 +44,68 @@ export function slotAt(text: string, line: number): Slot | undefined {
   if (!path) {
     return undefined;
   }
-  const own = path[0] === "page";
-  const root: Path = own ? ["page"] : [];
+  // A value that is a list (in: [Sales, Reports]) counts as the key it belongs to.
+  while (typeof path.at(-1) === 'number') {
+    path.pop();
+  }
+  const own = path[0] === 'page';
+  const root: Path = own ? ['page'] : [];
   const inner = own ? path.slice(1) : path;
   const key = inner.at(-1);
-  if (typeof key !== "string" || !KEYS.has(key)) {
+  if (typeof key !== 'string' || !KEYS.has(key)) {
     return undefined;
   }
-  const kind = key === "source" ? "source" : "anchor";
-  const extendsId = document.get("extends");
-  const sourceTable = document.getIn([...root, "source_table"]);
+  const kind = key === 'source' ? 'source' : 'anchor';
+  const anchor = key === 'after' || key === 'before';
+  const extendsId = document.get('extends');
+  const sourceTable = document.getIn([...root, 'source_table']);
   const base = {
     kind,
-    ...(typeof extendsId === "number" ? { extendsId } : {}),
-    ...(typeof sourceTable === "string" ? { sourceTable } : {}),
+    ...(typeof extendsId === 'number' ? { extendsId } : {}),
+    ...(typeof sourceTable === 'string' ? { sourceTable } : {}),
   } as const;
+  // actions[n].in / .after / .before
+  if (inner.length === 3 && inner[0] === 'actions' && (anchor || key === 'in')) {
+    const js = document.toJS() as Record<string, unknown>;
+    const page = (own ? js.page : js) as { actions?: { in?: unknown }[] } | undefined;
+    const list = page?.actions;
+    const into = list?.[inner[1] as number]?.in;
+    const path = (Array.isArray(into) ? into : [into]).filter(
+      (name): name is string => typeof name === 'string',
+    );
+    return {
+      ...base,
+      kind: key === 'in' ? 'button' : 'action',
+      repeater: false,
+      ...(path.length > 0 ? { in: path } : {}),
+    };
+  }
+  // layout.sections[n].after / .before
+  if (anchor && inner.length === 4 && inner[0] === 'layout' && inner[1] === 'sections') {
+    return { ...base, kind: 'section', repeater: false };
+  }
   // layout.sections[n].fields[m].<key>
   if (
+    key !== 'in' &&
     inner.length === 6 &&
-    inner[0] === "layout" &&
-    inner[1] === "sections" &&
-    inner[3] === "fields"
+    inner[0] === 'layout' &&
+    inner[1] === 'sections' &&
+    inner[3] === 'fields'
   ) {
-    const name = document.getIn([
-      ...root,
-      "layout",
-      "sections",
-      inner[2],
-      "name",
-    ]);
+    const name = document.getIn([...root, 'layout', 'sections', inner[2], 'name']);
     return {
       ...base,
       repeater: false,
-      ...(typeof name === "string" ? { section: name } : {}),
+      ...(typeof name === 'string' ? { section: name } : {}),
     };
   }
   // layout.repeater.fields[m].<key>
   if (
+    key !== 'in' &&
     inner.length === 5 &&
-    inner[0] === "layout" &&
-    inner[1] === "repeater" &&
-    inner[2] === "fields"
+    inner[0] === 'layout' &&
+    inner[1] === 'repeater' &&
+    inner[2] === 'fields'
   ) {
     return { ...base, repeater: true };
   }
@@ -108,9 +127,7 @@ function pathAt(
       const pair = node.items.find((candidate) => {
         const start = (candidate.key as { range?: number[] }).range?.[0];
         const value = candidate.value as { range?: number[] } | null;
-        const end =
-          value?.range?.[1] ??
-          (candidate.key as { range?: number[] }).range?.[1];
+        const end = value?.range?.[1] ?? (candidate.key as { range?: number[] }).range?.[1];
         return start !== undefined && end !== undefined && covers(start, end);
       });
       if (!pair || !isScalar(pair.key)) {
@@ -145,11 +162,11 @@ function asFields(list: unknown): TableField[] {
     caption?: unknown;
     type?: unknown;
   }[]) {
-    if (typeof item?.name === "string" && item.name !== "") {
+    if (typeof item?.name === 'string' && item.name !== '') {
       fields.push({
         name: item.name,
-        ...(typeof item.caption === "string" ? { caption: item.caption } : {}),
-        ...(typeof item.type === "string" ? { type: item.type } : {}),
+        ...(typeof item.caption === 'string' ? { caption: item.caption } : {}),
+        ...(typeof item.type === 'string' ? { type: item.type } : {}),
       });
     }
   }
@@ -166,20 +183,16 @@ function read(text: string): unknown {
 
 /** The fields of a table definition. */
 export function tableFields(text: string): TableField[] {
-  return asFields(
-    (read(text) as { table?: { fields?: unknown } } | null)?.table?.fields,
-  );
+  return asFields((read(text) as { table?: { fields?: unknown } } | null)?.table?.fields);
 }
 
 /** The fields a table extension adds, and the number of the table it extends. */
-export function extensionFields(
-  text: string,
-): { table: number; fields: TableField[] } | undefined {
+export function extensionFields(text: string): { table: number; fields: TableField[] } | undefined {
   const file = read(text) as {
     extends_table?: unknown;
     fields?: unknown;
   } | null;
-  return typeof file?.extends_table === "number"
+  return typeof file?.extends_table === 'number'
     ? { table: file.extends_table, fields: asFields(file.fields) }
     : undefined;
 }
@@ -189,35 +202,84 @@ export interface PageLayout {
   sourceTable?: string;
   sections: { name: string; sources: string[] }[];
   repeater: string[];
+  /** The buttons and menu items of the page, with the items of a menu button inside it. */
+  actions: Action[];
+}
+
+export interface Action {
+  name: string;
+  items: Action[];
 }
 
 const sources = (fields: unknown): string[] =>
   Array.isArray(fields)
     ? (fields as { source?: unknown }[]).flatMap((field) =>
-        typeof field?.source === "string" ? [field.source] : [],
+        typeof field?.source === 'string' ? [field.source] : [],
       )
     : [];
 
 /** The sections and columns of a page definition or of a page extension. */
 export function pageLayout(text: string): PageLayout {
   const file = read(text) as Record<string, unknown> | null;
-  const page = (file && typeof file.page === "object" ? file.page : file) as {
+  const page = (file && typeof file.page === 'object' ? file.page : file) as {
     source_table?: unknown;
     layout?: { sections?: unknown; repeater?: { fields?: unknown } };
+    actions?: unknown;
   } | null;
   const sections = Array.isArray(page?.layout?.sections)
-    ? (page.layout.sections as { name?: unknown; fields?: unknown }[]).flatMap(
-        (section) =>
-          typeof section?.name === "string"
-            ? [{ name: section.name, sources: sources(section.fields) }]
-            : [],
+    ? (page.layout.sections as { name?: unknown; fields?: unknown }[]).flatMap((section) =>
+        typeof section?.name === 'string'
+          ? [{ name: section.name, sources: sources(section.fields) }]
+          : [],
       )
     : [];
   return {
-    ...(typeof page?.source_table === "string"
-      ? { sourceTable: page.source_table }
-      : {}),
+    ...(typeof page?.source_table === 'string' ? { sourceTable: page.source_table } : {}),
     sections,
     repeater: sources(page?.layout?.repeater?.fields),
+    actions: actionsOf(page?.actions),
   };
+}
+
+function actionsOf(list: unknown): Action[] {
+  return Array.isArray(list)
+    ? (list as { name?: unknown; items?: unknown }[]).flatMap((action) =>
+        typeof action?.name === 'string'
+          ? [{ name: action.name, items: actionsOf(action.items) }]
+          : [],
+      )
+    : [];
+}
+
+/** The menu button of a name, at any depth, or the one a path of names leads to. */
+function findButton(actions: Action[], path: string[]): Action | undefined {
+  if (path.length === 1) {
+    for (const action of actions) {
+      const found = action.name === path[0] ? action : findButton(action.items, path);
+      if (found) {
+        return found;
+      }
+    }
+    return undefined;
+  }
+  let level = actions;
+  let found: Action | undefined;
+  for (const name of path) {
+    found = level.find((action) => action.name === name);
+    level = found?.items ?? [];
+  }
+  return found;
+}
+
+/** The names of the actions an action can go after or before: those of the page's top level, or of a menu button. */
+export function actionNames(actions: Action[], into?: string[]): string[] {
+  const level = into ? (findButton(actions, into)?.items ?? []) : actions;
+  return level.map((action) => action.name);
+}
+
+/** The names of the menu buttons of a page, at any depth. */
+export function buttonNames(actions: Action[]): string[] {
+  return actions.flatMap((action) =>
+    action.items.length > 0 ? [action.name, ...buttonNames(action.items)] : [],
+  );
 }
