@@ -1,4 +1,4 @@
-import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { isVersion } from '../version';
 
@@ -67,6 +67,19 @@ export class ContainerStore {
       await writeFile(join(folder, name), content, { mode: 0o600, flag: 'wx' });
     }
     await this.save(container);
+  }
+
+  /** Replaces files of a container's folder; the files they replace stay as <name>.bak. */
+  async replaceFiles(project: string, files: Record<string, string>): Promise<void> {
+    const folder = this.folder(project);
+    for (const [name, content] of Object.entries(files)) {
+      await copyFile(join(folder, name), join(folder, `${name}.bak`)).catch((error: unknown) => {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+          throw error;
+        }
+      });
+      await writeFile(join(folder, name), content, { mode: 0o600 });
+    }
   }
 
   async save(container: Container): Promise<void> {

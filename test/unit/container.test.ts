@@ -1,4 +1,4 @@
-import { mkdtemp, rm, stat } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import { createServer as createHttpServer } from 'node:http';
 import { createServer, type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -157,6 +157,69 @@ describe('containers', () => {
     } finally {
       server.close();
     }
+  });
+
+  describe('upgraded', () => {
+    let server: ReturnType<typeof createHttpServer>;
+    let port: number;
+    let answered = '';
+    beforeEach(async () => {
+      server = createHttpServer((_request, response) => {
+        response.writeHead(200, { 'Content-Type': 'application/json' });
+        response.end(JSON.stringify({ version: answered, build: 0 }));
+      });
+      await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+      port = (server.address() as AddressInfo).port;
+    });
+    afterEach(() => void server.close());
+
+    const files = (version: string) => (url: string) => Promise.resolve(`${version} ${url}`);
+    const commands: string[][] = [];
+    const runner: Runner = (_command, args) => {
+      commands.push(args);
+      return Promise.resolve(ok);
+    };
+    const read = (container: { project: string }, name: string) =>
+      readFile(join(store.folder(container.project), name), 'utf8');
+
+    it('writes the files of the new version, keeps the secrets and starts it', async () => {
+      commands.length = 0;
+      const old = new ContainerManager(store, new Docker(runner), files('old'));
+      const container = await old.prepare('0.1.194', port);
+      const env = await read(container, '.env');
+      answered = '0.1.200';
+
+      const manager = new ContainerManager(store, new Docker(runner), files('new'));
+      const upgraded = await manager.upgrade({ ...container, userCreated: true }, '0.1.200');
+
+      expect(upgraded).toEqual({ ...container, version: '0.1.200', userCreated: true });
+      expect(await store.list()).toEqual([upgraded]);
+      expect(await read(container, '.env')).toBe(env);
+      expect(await read(container, 'docker-compose.local.yml')).toContain('new https://');
+      expect(await read(container, 'docker-compose.local.yml')).toContain('/v0.1.200/');
+      expect(await read(container, 'docker-compose.local.yml.bak')).toContain('old https://');
+      expect(commands.at(-1)).toContain('up');
+      expect(upgraded.project).toBe(container.project);
+    });
+
+    it('does not take an older or the same version', async () => {
+      const manager = new ContainerManager(store, new Docker(runner), files('x'));
+      const container = await manager.prepare('0.1.200', port);
+      await expect(manager.upgrade(container, '0.1.200')).rejects.toThrow('not newer');
+      await expect(manager.upgrade(container, '0.1.194')).rejects.toThrow('not newer');
+    });
+
+    it('changes nothing when the files cannot be downloaded', async () => {
+      const manager = new ContainerManager(store, new Docker(runner), files('x'));
+      const container = await manager.prepare('0.1.194', port);
+      const before = await read(container, 'docker-compose.dev.yml');
+      const offline = new ContainerManager(store, new Docker(runner), () =>
+        Promise.reject(new Error('offline')),
+      );
+      await expect(offline.upgrade(container, '0.1.200')).rejects.toThrow('offline');
+      expect(await read(container, 'docker-compose.dev.yml')).toBe(before);
+      expect((await store.list())[0]?.version).toBe('0.1.194');
+    });
   });
 
   it('refuses names that are not containers', () => {

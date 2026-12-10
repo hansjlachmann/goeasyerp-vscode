@@ -85,6 +85,11 @@
         "category": "GoEasyERP"
       },
       {
+        "command": "goeasyerp.upgradeContainer",
+        "title": "%command.upgradeContainer%",
+        "category": "GoEasyERP"
+      },
+      {
         "command": "goeasyerp.removeContainer",
         "title": "%command.removeContainer%",
         "category": "GoEasyERP"

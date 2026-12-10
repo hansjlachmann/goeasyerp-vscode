@@ -14,6 +14,7 @@ import { findFreePort } from '../../src/container/ports';
 import { ContainerStore, type Container } from '../../src/container/store';
 import { run } from '../../src/runner';
 import { ServerClient } from '../../src/server/client';
+import { MIN_BASE_VERSION } from '../../src/version';
 import { TESTED_BASE_VERSION } from './version';
 
 const version = process.env.BASE_VERSION ?? TESTED_BASE_VERSION;
@@ -82,5 +83,45 @@ describe(`a development container of base ${version}`, () => {
     await manager.remove(container, progress);
     expect(await manager.store.list()).toEqual([]);
     expect(await docker.hasVolumes(container.project)).toBe(false);
+  });
+});
+
+// A container of an older release moves to this one and keeps its database and password.
+const older = process.env.UPGRADE_FROM ?? MIN_BASE_VERSION;
+
+describe(`a development container upgraded from ${older} to ${version}`, () => {
+  const docker = new Docker(run);
+  let root: string;
+  let manager: ContainerManager;
+  let container: Container;
+
+  const client = () => new ServerClient(`http://127.0.0.1:${container.port}`);
+
+  beforeAll(async () => {
+    root = await mkdtemp(join(tmpdir(), 'goeasyerp-upgrade-'));
+    manager = new ContainerManager(new ContainerStore(root), docker);
+    container = await manager.prepare(older, await findFreePort(18080));
+  });
+
+  afterAll(async () => {
+    for (const left of await manager.store.list()) {
+      await manager.remove(left, progress);
+    }
+    await rm(root, { recursive: true, force: true });
+  });
+
+  it('runs the older release with a user', async () => {
+    await manager.start(container, progress);
+    await manager.createFirstUser(container, password);
+    expect((await client().version()).version).toBe(older);
+  });
+
+  it('runs the newer release afterwards, with the same user and password', async () => {
+    container = await manager.upgrade({ ...container, userCreated: true }, version, progress);
+    expect(await client().version()).toEqual({ version, build: 0 });
+    await expect(
+      client().post('/api/auth/login', { user_id: FIRST_USER, password, company: 'main' }),
+    ).resolves.toBeDefined();
+    expect((await manager.store.list())[0]?.version).toBe(version);
   });
 });

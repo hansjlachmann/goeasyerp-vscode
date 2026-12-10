@@ -52,23 +52,23 @@ all three out of your repository.
 
 ## Upgrading the local container
 
-To develop against a newer GoEasyERP version, replace the local container.
-**Removing a container deletes its database**, including everything you entered in GoEasyERP.
-Your app's files are not touched.
+To develop against a newer GoEasyERP version, run **GoEasyERP: Upgrade Local Container** and choose
+the version. The container keeps its database and its password. The database is upgraded with it
+and cannot be moved back, so the older version cannot run on that data again. Your app's files are
+not touched.
 
-1. Run **GoEasyERP: Remove Local Container**.
-2. Run **GoEasyERP: Create Local Container**, and choose the new version and the same port as
-   before. Note the password: you need it to log in to GoEasyERP in the browser.
-3. In your app's `go.mod`, set the version of `github.com/hansjlachmann/goeasyerp` to the new
+1. In your app's `go.mod`, set the version of `github.com/hansjlachmann/goeasyerp` to the new
    one. If your app needs the new version, set `min_version` in `application.yaml` too.
-4. Run **GoEasyERP: Download Base**.
-5. Press **F5** to publish your app to the new container.
+2. Run **GoEasyERP: Download Base**.
+3. Press **F5** to publish your app to the upgraded container.
+
+To start over with an empty database instead, remove the container and create a new one.
 
 ## Commands and keys
 
 | Command or key | Does |
 |---|---|
-| **Create Local Container** | Sets up GoEasyERP in Docker on your computer and makes its first user. Start, stop and remove it with the matching commands. |
+| **Create Local Container** | Sets up GoEasyERP in Docker on your computer and makes its first user. Start, stop, upgrade and remove it with the matching commands. |
 | **New App** | Writes a new app with its identity, number series and VS Code settings. |
 | **Download Base** | Fetches the base application's source for the server's version, so code completion and go-to-definition know the base and your app's own fields. |
 | **Compile** (Ctrl+Shift+B) | Builds and checks the app on your computer and writes its package. Errors appear in the Problems panel. Publishes nothing. |

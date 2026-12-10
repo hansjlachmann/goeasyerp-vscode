@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ServerClient, ServerError } from '../server/client';
 import { waitForServer } from '../server/wait';
+import { compareVersions } from '../version';
 import { COMPOSE_FILES, type ContainerState, type Docker } from './docker';
 import { newEnvFile, readEnvValue } from './env';
 import { projectName, type Container, type ContainerStore } from './store';
@@ -77,6 +78,31 @@ export class ContainerManager {
         `Port ${container.port} answers with version ${server.version}, not ${container.version}`,
       );
     }
+  }
+
+  /**
+   * Moves a container to a newer version of the base, with its database and its secrets: the
+   * compose files of the version replace the old ones, and the images of the version are started.
+   * The server upgrades the database itself. Whatever fails before the files are written leaves
+   * the container as it was; later, starting it again goes on with the new version.
+   */
+  async upgrade(
+    container: Container,
+    version: string,
+    progress: Progress = {},
+  ): Promise<Container> {
+    if (compareVersions(version, container.version) <= 0) {
+      throw new Error(`${version} is not newer than ${container.version}`);
+    }
+    const files: Record<string, string> = {};
+    for (const file of COMPOSE_FILES) {
+      files[file] = await this.fetchFile(composeFileUrl(version, file), progress.signal);
+    }
+    await this.store.replaceFiles(container.project, files);
+    const upgraded = { ...container, version };
+    await this.store.save(upgraded);
+    await this.start(upgraded, progress);
+    return upgraded;
   }
 
   async stop(container: Container, progress: Progress = {}): Promise<void> {

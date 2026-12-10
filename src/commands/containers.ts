@@ -34,6 +34,7 @@ export class ContainerCommands {
       command('goeasyerp.createContainer', () => this.create()),
       command('goeasyerp.startContainer', () => this.start()),
       command('goeasyerp.stopContainer', () => this.stop()),
+      command('goeasyerp.upgradeContainer', () => this.upgrade()),
       command('goeasyerp.removeContainer', () => this.remove()),
     ];
   }
@@ -146,6 +147,45 @@ export class ContainerCommands {
     this.showInfo(messages.stopped(container.project));
   }
 
+  private async upgrade(): Promise<void> {
+    const container = await this.pickContainer(messages.actionUpgrade);
+    if (!container) {
+      return;
+    }
+    const version = await this.askVersion(container);
+    if (!version) {
+      return;
+    }
+    const choice = await vscode.window.showWarningMessage(
+      messages.confirmUpgrade(container.project, container.version, version),
+      { modal: true, detail: messages.confirmUpgradeDetail },
+      messages.upgrade,
+    );
+    if (choice !== messages.upgrade) {
+      return;
+    }
+    try {
+      await this.withProgress(
+        messages.upgrading(container.project, version),
+        async (report, progress) => {
+          report(messages.downloadingFiles);
+          await this.manager.upgrade(container, version, progress);
+        },
+      );
+    } catch (error) {
+      this.reportIncomplete(container, error);
+      return;
+    }
+    this.output.appendLine(messages.upgraded(container.project, version));
+    void vscode.window
+      .showInformationMessage(messages.upgraded(container.project, version), messages.downloadBase)
+      .then((answer) => {
+        if (answer) {
+          void vscode.commands.executeCommand('goeasyerp.downloadBase');
+        }
+      });
+  }
+
   private async remove(): Promise<void> {
     const container = await this.pickContainer(messages.actionRemove);
     if (!container) {
@@ -192,7 +232,10 @@ export class ContainerCommands {
     return false;
   }
 
-  private async askVersion(): Promise<string | undefined> {
+  /** The base version to create a container with, or, for a container, one newer than its own. */
+  private async askVersion(upgrading?: Container): Promise<string | undefined> {
+    const newer = (version: string) =>
+      !upgrading || compareVersions(version, upgrading.version) > 0;
     let versions: string[];
     try {
       versions = await vscode.window.withProgress(
@@ -205,12 +248,19 @@ export class ContainerCommands {
         placeHolder: messages.enterVersion(MIN_BASE_VERSION),
         ignoreFocusOut: true,
         validateInput: (text) =>
-          isVersion(text) && compareVersions(text, MIN_BASE_VERSION) >= 0
+          isVersion(text) && compareVersions(text, MIN_BASE_VERSION) >= 0 && newer(text)
             ? undefined
-            : messages.badVersion(MIN_BASE_VERSION),
+            : upgrading
+              ? messages.badUpgradeVersion(upgrading.version)
+              : messages.badVersion(MIN_BASE_VERSION),
       });
     }
+    versions = versions.filter(newer);
     if (versions.length === 0) {
+      if (upgrading) {
+        this.showInfo(messages.alreadyNewest(upgrading.project, upgrading.version));
+        return undefined;
+      }
       throw new Error(messages.noVersions);
     }
     const picked = await vscode.window.showQuickPick(
@@ -218,7 +268,12 @@ export class ContainerCommands {
         label: version,
         description: index === 0 ? messages.newest : undefined,
       })),
-      { placeHolder: messages.pickVersion, ignoreFocusOut: true },
+      {
+        placeHolder: upgrading
+          ? messages.pickUpgradeVersion(upgrading.version)
+          : messages.pickVersion,
+        ignoreFocusOut: true,
+      },
     );
     return picked?.label;
   }

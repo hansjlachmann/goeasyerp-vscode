@@ -57,6 +57,19 @@ export const messages = {
   actionStart: 'start',
   actionStop: 'stop',
   actionRemove: 'remove',
+  actionUpgrade: 'upgrade',
+  pickUpgradeVersion: (current: string) => `Version to upgrade to (now ${current})`,
+  alreadyNewest: (project: string, version: string) =>
+    `${project} runs ${version}, the newest release.`,
+  confirmUpgrade: (project: string, from: string, to: string) =>
+    `Upgrade ${project} from ${from} to ${to}?`,
+  confirmUpgradeDetail:
+    "The database is upgraded with it and cannot be moved back to the older version. Apps you published are built again, which takes a few minutes. Your app's files are not touched.",
+  badUpgradeVersion: (current: string) => `Enter a version newer than ${current}.`,
+  upgrade: 'Upgrade',
+  upgrading: (project: string, version: string) => `Upgrading ${project} to ${version}`,
+  upgraded: (project: string, version: string) =>
+    `${project} runs ${version} now. Download Base fetches the base source for it.`,
   containerDetail: (version: string, server: string) => `base ${version}, ${server}`,
 
   tableDetail: (id: number) => `Table ${id}`,
