@@ -63,6 +63,16 @@ export class BaseWorkspace {
     return typeof version === 'string' ? version : undefined;
   }
 
+  /** The downloaded source of the base version used last; undefined before the first download. */
+  async source(): Promise<string | undefined> {
+    const version = await this.lastVersion();
+    if (!version) {
+      return undefined;
+    }
+    const source = this.path(FOLDER, 'base', version);
+    return (await exists(join(source, 'go.mod'))) ? source : undefined;
+  }
+
   /** The work copy: the base merged with the app. */
   get work(): string {
     return this.path(WORK);

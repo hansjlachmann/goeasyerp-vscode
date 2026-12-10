@@ -100,6 +100,14 @@ your app's prefix and the next free numbers.
 | `ge-function` | Go files | A function for a page's button |
 | `ge-subscribe` | Go files | Logic that runs after a sales posting |
 
+## Tables and pages by name
+
+Where a file names a table or page of the base by its number, the extension offers them by name:
+type part of the name, and the number is written for you. This works for `extends_table:` in
+`tables/`, `extends:` in `pages/`, `page_id:` in `menus/`, and for `source_table:` in
+`custom/pages/`, which takes the table's name. Hover over a number to see the name. The lists come
+from the base application's source that **Download Base** fetched, for the version your app uses.
+
 ## launch.json
 
 ```json

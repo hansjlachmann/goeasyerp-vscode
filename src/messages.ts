@@ -58,6 +58,11 @@ export const messages = {
   actionStop: 'stop',
   actionRemove: 'remove',
   containerDetail: (version: string, server: string) => `base ${version}, ${server}`,
+
+  tableDetail: (id: number) => `Table ${id}`,
+  pageDetail: (id: number) => `Page ${id}`,
+  tableHover: (name: string, id: number) => `**${name}**: table ${id} of the base application`,
+  pageHover: (name: string, id: number) => `**${name}**: page ${id} of the base application`,
   state: { running: 'running', stopped: 'stopped', absent: 'not running' },
 
   required: 'Enter a value.',

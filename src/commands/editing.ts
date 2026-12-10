@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
-import { join, relative } from 'node:path';
+import { join } from 'node:path';
 import * as vscode from 'vscode';
-import { appDirectory, type App } from '../app/application';
+import { appDirectory, pathInApp, type App } from '../app/application';
 import {
   nextFree,
   readIdentity,
@@ -71,8 +71,7 @@ export class EditingCommands implements vscode.CompletionItemProvider {
   }
 
   private pathInApp(app: App, document: vscode.TextDocument): string {
-    const path = relative(appDirectory(app), document.uri.fsPath).replaceAll('\\', '/');
-    return path.startsWith('..') ? '.outside' : path;
+    return pathInApp(app, document.uri.fsPath);
   }
 
   private async identity(app: App) {

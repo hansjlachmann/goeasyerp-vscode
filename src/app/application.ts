@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { parse } from 'yaml';
 
 export const BASE_APP_ID = '760e20ec-7a66-4e3f-b6e5-83c94db5a4bd';
@@ -46,4 +46,10 @@ export async function findApp(root: string): Promise<App | undefined> {
     }
   }
   return undefined;
+}
+
+/** A file's path in the app's folder, with forward slashes; ".outside" for a file elsewhere. */
+export function pathInApp(app: App, fsPath: string): string {
+  const path = relative(appDirectory(app), fsPath).replaceAll('\\', '/');
+  return path.startsWith('..') ? '.outside' : path;
 }

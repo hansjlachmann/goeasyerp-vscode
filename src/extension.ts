@@ -5,6 +5,7 @@ import { CompileCommands } from './commands/compile';
 import { ContainerCommands } from './commands/containers';
 import { EditingCommands } from './commands/editing';
 import { NewAppCommand } from './commands/newApp';
+import { ObjectReferences } from './commands/objects';
 import { PublishCommands } from './commands/publish';
 import { ServerStatus } from './commands/server';
 import { Docker } from './container/docker';
@@ -43,6 +44,7 @@ export function activate(context: vscode.ExtensionContext): void {
     ...new PublishCommands(base, compiler, context.secrets, output, status).register(),
     ...status.register(),
     ...new EditingCommands(base).register(),
+    ...new ObjectReferences(base).register(),
   );
   // Not awaited: it downloads, and activation must not wait for that.
   void base.activate();

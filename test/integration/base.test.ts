@@ -11,6 +11,7 @@ import { findApp } from '../../src/app/application';
 import { writeApp } from '../../src/app/template';
 import { compile } from '../../src/build/compile';
 import { AppError } from '../../src/base/problems';
+import { readCatalog } from '../../src/base/catalog';
 import { BaseWorkspace } from '../../src/base/workspace';
 import { goEnvironment, GoToolchains, type GoToolchain } from '../../src/go/toolchain';
 import { run } from '../../src/runner';
@@ -103,6 +104,15 @@ describe(`a new app on base ${version}`, () => {
     toolchain = result.toolchain;
     expect(result.changed).toBe(true);
     await go(['build', './...']);
+  });
+
+  it('lists the base tables and pages by name', async () => {
+    expect(await workspace.source()).toBe(join(root, '.goeasyerp/base', version));
+    const tables = await readCatalog((await workspace.source())!, 'table');
+    expect(tables.length).toBeGreaterThan(100);
+    expect(tables).toContainEqual(expect.objectContaining({ id: 18, name: 'Customer' }));
+    const pages = await readCatalog((await workspace.source())!, 'page');
+    expect(pages).toContainEqual(expect.objectContaining({ id: 21, name: 'Customer Card' }));
   });
 
   it("knows the app's own fields on base tables", async () => {
