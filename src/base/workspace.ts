@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from 'node:fs';
 import { access, cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parse } from 'yaml';
@@ -73,6 +74,25 @@ export class BaseWorkspace {
     return (await exists(join(source, 'go.mod'))) ? source : undefined;
   }
 
+  /**
+   * The base's schema folder of the version used last. Not async: the YAML extension asks for a
+   * file's schema at once. Undefined without a download, or for a base that has none.
+   */
+  schemasSync(version?: string): { version: string; folder: string } | undefined {
+    try {
+      const used =
+        version ??
+        (JSON.parse(readFileSync(this.path(FOLDER, 'state.json'), 'utf8')) as State).version;
+      if (typeof used !== 'string' || !/^\d+\.\d+\.\d+$/.test(used)) {
+        return undefined;
+      }
+      const folder = this.path(FOLDER, 'base', used, 'backend/schemas');
+      return existsSync(folder) ? { version: used, folder } : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
   /** The work copy: the base merged with the app. */
   get work(): string {
     return this.path(WORK);
@@ -124,7 +144,10 @@ export class BaseWorkspace {
 
     onStep?.('go');
     const goMod = await readFile(join(source, 'go.mod'), 'utf8');
-    const toolchain = await this.toolchains.ensure(requiredGoVersion(goMod), { signal, onPercent });
+    const toolchain = await this.toolchains.ensure(requiredGoVersion(goMod), {
+      signal,
+      onPercent,
+    });
 
     const work = this.path(WORK);
     const marker = join(work, MARKER);

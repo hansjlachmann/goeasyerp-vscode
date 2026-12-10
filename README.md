@@ -115,6 +115,14 @@ On a page, `source:` offers the fields of the page's table, the base's and those
 and `after:` and `before:` offer the fields the page already has in that section, or in the list's
 columns.
 
+## Checked YAML files
+
+While you type, the extension checks your app's YAML files against the base application's own
+description of them: **Ctrl+Space** offers the keys and values, and an unknown or misspelled key is
+underlined. This covers `application.yaml`, table, page and menu extensions, your own tables and
+pages, and translations. The descriptions come with the base source that **Download Base**
+fetched, so you need GoEasyERP 0.1.195 or newer.
+
 ## launch.json
 
 ```json

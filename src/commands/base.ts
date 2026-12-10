@@ -95,6 +95,11 @@ export class BaseCommands implements vscode.Disposable {
     }
   }
 
+  /** The app opened last, when one is: for what must answer at once. */
+  get current(): BaseWorkspace | undefined {
+    return this.workspace;
+  }
+
   /** The first app among the workspace's folders; its files are watched from then on. */
   async open(): Promise<BaseWorkspace | undefined> {
     if (this.workspace) {
