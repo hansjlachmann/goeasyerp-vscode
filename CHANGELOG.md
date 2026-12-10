@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.1.3](https://github.com/hansjlachmann/goeasyerp-vscode/compare/goeasyerp-v0.1.2...goeasyerp-v0.1.3) (2026-12-10)
+
+
+### Features
+
+* offer the base's tables and pages by name ([9e6d344](https://github.com/hansjlachmann/goeasyerp-vscode/commit/9e6d3442e95770c51a1eed0f7fb42a89b0b1e069))
+* offer the fields of a page's table ([3065afd](https://github.com/hansjlachmann/goeasyerp-vscode/commit/3065afdfa38abbd17e1e6941aab59c5db9071f3b))
+
+
+### Bug Fixes
+
+* add the Snippets category and search keywords ([0913dc9](https://github.com/hansjlachmann/goeasyerp-vscode/commit/0913dc959a730f7d235103c5e8690e2e0feb6cf6))
+
+
+### Documentation
+
+* describe how to upgrade the local container ([39dbbc3](https://github.com/hansjlachmann/goeasyerp-vscode/commit/39dbbc38073045668ffa82e630bd74119524ec27))
+* explain the workspace trust prompt ([8f93b4b](https://github.com/hansjlachmann/goeasyerp-vscode/commit/8f93b4b7b5785bb4fc044c72ebe491f6323b2f4d))
+
 ## [0.1.2](https://github.com/hansjlachmann/goeasyerp-vscode/compare/goeasyerp-v0.1.1...goeasyerp-v0.1.2) (2026-11-28)
 
 
