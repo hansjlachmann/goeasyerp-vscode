@@ -1,19 +1,21 @@
-import { readdir, readFile } from 'node:fs/promises';
-import { join } from 'node:path';
-import { parse } from 'yaml';
+import { readdir, readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { parse } from "yaml";
 
-export type Kind = 'table' | 'page';
+export type Kind = "table" | "page";
 
 /** A table or page of the base application. */
 export interface Entry {
   id: number;
   name: string;
   description?: string;
+  /** The definition file; set where the entries are read from a source. */
+  file?: string;
 }
 
 const FOLDERS: Record<Kind, string> = {
-  table: 'backend/definitions/tables',
-  page: 'backend/definitions/pages',
+  table: "backend/definitions/tables",
+  page: "backend/definitions/pages",
 };
 
 function scalar(text: string): unknown {
@@ -37,7 +39,7 @@ export function parseEntry(text: string, kind: Kind): Entry | undefined {
   const found: Record<string, unknown> = {};
   let indent: number | undefined;
   for (const line of lines.slice(start + 1)) {
-    if (line.trim() === '' || line.trimStart().startsWith('#')) {
+    if (line.trim() === "" || line.trimStart().startsWith("#")) {
       continue;
     }
     const spaces = line.length - line.trimStart().length;
@@ -51,26 +53,30 @@ export function parseEntry(text: string, kind: Kind): Entry | undefined {
     }
   }
   const { id, name, description } = found;
-  if (!Number.isInteger(id) || typeof name !== 'string' || name === '') {
+  if (!Number.isInteger(id) || typeof name !== "string" || name === "") {
     return undefined;
   }
   return {
     id: id as number,
     name,
-    ...(typeof description === 'string' && description ? { description } : {}),
+    ...(typeof description === "string" && description ? { description } : {}),
   };
 }
 
 /** The tables or pages of a base's source, by name. Empty when the source is not there. */
-export async function readCatalog(source: string, kind: Kind): Promise<Entry[]> {
+export async function readCatalog(
+  source: string,
+  kind: Kind,
+): Promise<Entry[]> {
   const folder = join(source, FOLDERS[kind]);
   const files = await readdir(folder).catch(() => [] as string[]);
   const entries = await Promise.all(
     files
-      .filter((file) => file.endsWith('.yaml'))
-      .map(async (file) => {
-        const text = await readFile(join(folder, file), 'utf8').catch(() => '');
-        return parseEntry(text, kind);
+      .filter((file) => file.endsWith(".yaml"))
+      .map(async (file): Promise<Entry | undefined> => {
+        const text = await readFile(join(folder, file), "utf8").catch(() => "");
+        const entry = parseEntry(text, kind);
+        return entry ? { ...entry, file: join(folder, file) } : undefined;
       }),
   );
   return entries
@@ -84,14 +90,14 @@ interface Rule {
   key: string;
   kind: Kind;
   /** What is written: the object's number, or its name. */
-  as: 'number' | 'name';
+  as: "number" | "name";
 }
 
 const RULES: Rule[] = [
-  { folder: 'tables/', key: 'extends_table', kind: 'table', as: 'number' },
-  { folder: 'pages/', key: 'extends', kind: 'page', as: 'number' },
-  { folder: 'menus/', key: 'page_id', kind: 'page', as: 'number' },
-  { folder: 'custom/pages/', key: 'source_table', kind: 'table', as: 'name' },
+  { folder: "tables/", key: "extends_table", kind: "table", as: "number" },
+  { folder: "pages/", key: "extends", kind: "page", as: "number" },
+  { folder: "menus/", key: "page_id", kind: "page", as: "number" },
+  { folder: "custom/pages/", key: "source_table", kind: "table", as: "name" },
 ];
 
 export interface Reference extends Rule {
@@ -103,14 +109,16 @@ export interface Reference extends Rule {
 
 /** The reference a line of a file holds, when the file and the key are one that names an object. */
 export function referenceIn(path: string, line: string): Reference | undefined {
-  if (!path.endsWith('.yaml')) {
+  if (!path.endsWith(".yaml")) {
     return undefined;
   }
   for (const rule of RULES) {
     if (!path.startsWith(rule.folder)) {
       continue;
     }
-    const head = new RegExp(`^[ \\t]*(?:-[ \\t]+)?${rule.key}:[ \\t]*`).exec(line);
+    const head = new RegExp(`^[ \\t]*(?:-[ \\t]+)?${rule.key}:[ \\t]*`).exec(
+      line,
+    );
     if (head) {
       const start = head[0].length;
       const end = start + /^[^\s#]*/.exec(line.slice(start))![0].length;
@@ -124,7 +132,9 @@ const WORDS = /^(true|false|null|yes|no|on|off|y|n|~)$/i;
 
 /** A name as a YAML value: as it is when it reads the same, else in quotes. */
 export function yamlText(name: string): string {
-  return /^[A-Za-z0-9][A-Za-z0-9 _./()&'-]*$/.test(name) && !name.endsWith(' ') && !WORDS.test(name)
+  return /^[A-Za-z0-9][A-Za-z0-9 _./()&'-]*$/.test(name) &&
+    !name.endsWith(" ") &&
+    !WORDS.test(name)
     ? name
     : JSON.stringify(name);
 }

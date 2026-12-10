@@ -15,7 +15,7 @@ import { missingImports, snippetsFor, type Context } from '../snippets/snippets'
 import type { BaseCommands } from './base';
 
 /** The text of a file, with the changes not saved yet. */
-const readOpen: ReadText = async (path) => {
+export const readOpen: ReadText = async (path) => {
   const open = vscode.workspace.textDocuments.find((document) => document.uri.fsPath === path);
   return open ? open.getText() : readFile(path, 'utf8');
 };
