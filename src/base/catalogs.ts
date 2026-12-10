@@ -1,4 +1,4 @@
-import { readCatalog, type Entry, type Kind } from "./catalog";
+import { readCatalog, type Entry, type Kind } from './catalog';
 
 /** The tables and pages of the base source in use, read once for each source and kind. */
 export class Catalogs {
@@ -8,9 +8,7 @@ export class Catalogs {
   constructor(private readonly source: () => Promise<string | undefined>) {}
 
   /** The entries of a kind, with the source folder they are from; undefined without a source. */
-  async get(
-    kind: Kind,
-  ): Promise<{ source: string; entries: Entry[] } | undefined> {
+  async get(kind: Kind): Promise<{ source: string; entries: Entry[] } | undefined> {
     const source = await this.source();
     if (!source) {
       return undefined;
