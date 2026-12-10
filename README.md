@@ -40,6 +40,9 @@ For a guide with screenshots, see
 3. Add a field to the Customer table and show it on the Customer Card.
 4. Press **F5**. The browser opens, and the field is on the Customer Card.
 
+When VS Code asks whether you trust the app's folder, choose **Yes, I trust the authors**. The
+extension does not run in a folder that is not trusted.
+
 The first publish takes a few minutes, while the extension downloads Go and the base
 application. After that, a change of the app's code is typically live in about half a minute.
 
