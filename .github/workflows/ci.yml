@@ -6,6 +6,12 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Publish the release of this tag to the Marketplace (goeasyerp-v0.1.3), and nothing else'
+        required: false
+        type: string
+        default: ''
 
 # Every job reads only; the job that writes says what it needs
 permissions:
@@ -14,6 +20,7 @@ permissions:
 jobs:
   build:
     name: Check and package
+    if: github.event_name != 'workflow_dispatch' || inputs.tag == ''
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout code
@@ -81,17 +88,64 @@ jobs:
       pull-requests: write
     outputs:
       release_created: ${{ steps.release.outputs.release_created }}
-      version: ${{ steps.release.outputs.version }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
     steps:
       - id: release
         uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+
+  # The package of a release is built from the release's own tag, so it is the right one whichever
+  # run creates the release: a pull request merged while another run is going cannot mix them up.
+  # This job has no way to prove who it is; the one after it has.
+  package-release:
+    name: Package the release
+    needs: release-please
+    if: ${{ !cancelled() && (needs.release-please.outputs.release_created == 'true' || inputs.tag != '') }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check the tag
+        env:
+          TAG: ${{ inputs.tag || needs.release-please.outputs.tag_name }}
+        run: |
+          case "$TAG" in
+            goeasyerp-v[0-9]*.[0-9]*.[0-9]*) ;;
+            *) echo "Not a release tag: $TAG"; exit 1 ;;
+          esac
+
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag || needs.release-please.outputs.tag_name }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Package the extension
+        env:
+          TAG: ${{ inputs.tag || needs.release-please.outputs.tag_name }}
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          test "goeasyerp-v$version" = "$TAG"
+          npm run package
+          ls -l "goeasyerp-$version.vsix"
+
+      - name: Keep the .vsix
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: goeasyerp-release-vsix
+          path: '*.vsix'
+          if-no-files-found: error
 
   # Trusted publishing: the Marketplace accepts this workflow's identity, so there is no token
   # to keep. The publisher's policy names this file; renaming it stops the publishing.
   publish:
     name: Publish to the Marketplace
-    needs: release-please
-    if: needs.release-please.outputs.release_created == 'true'
+    needs: package-release
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -110,13 +164,14 @@ jobs:
       - name: Install dependencies
         run: npm ci --ignore-scripts
 
-      # The package that was checked and built above, not a second build
       - name: Fetch the .vsix
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: goeasyerp-vsix
+          name: goeasyerp-release-vsix
 
       - name: Publish
-        env:
-          VERSION: ${{ needs.release-please.outputs.version }}
-        run: npx --no-install vsce publish --oidc --skip-duplicate --packagePath "goeasyerp-$VERSION.vsix"
+        run: |
+          set -e
+          files=(goeasyerp-*.vsix)
+          test "${#files[@]}" = 1
+          npx --no-install vsce publish --oidc --skip-duplicate --packagePath "${files[0]}"
