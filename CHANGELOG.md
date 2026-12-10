@@ -5,6 +5,8 @@
 
 ### Features
 
+* check the app's YAML files against the base's schemas ([298701f](https://github.com/hansjlachmann/goeasyerp-vscode/commit/298701fe8540aa4c3ea19fa56ae51d3e5f6c500b))
+* offer the names of sections, actions and menu buttons ([2f0093e](https://github.com/hansjlachmann/goeasyerp-vscode/commit/2f0093ed2b0bc974d0034a09243f168ea12faaaa))
 * offer the base's tables and pages by name ([9e6d344](https://github.com/hansjlachmann/goeasyerp-vscode/commit/9e6d3442e95770c51a1eed0f7fb42a89b0b1e069))
 * offer the fields of a page's table ([3065afd](https://github.com/hansjlachmann/goeasyerp-vscode/commit/3065afdfa38abbd17e1e6941aab59c5db9071f3b))
 
