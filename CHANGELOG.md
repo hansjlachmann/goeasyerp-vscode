@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.1.4](https://github.com/hansjlachmann/goeasyerp-vscode/compare/goeasyerp-v0.1.3...goeasyerp-v0.1.4) (2026-12-10)
+
+
+### Features
+
+* upgrade a local container to a newer base version ([d440e56](https://github.com/hansjlachmann/goeasyerp-vscode/commit/d440e56bfadf5a271b3cf2428128bc97f457b64d))
+
+
+### Documentation
+
+* add the missing entries to the 0.1.3 changelog ([2849f87](https://github.com/hansjlachmann/goeasyerp-vscode/commit/2849f872fa1c2c0546c5cb5d6b9644eccc87a24f))
+
+
+### CI/CD
+
+* publish a release from its own tag ([a50ecb1](https://github.com/hansjlachmann/goeasyerp-vscode/commit/a50ecb1c28b099363c8b63105d32077e9cf2a973))
+
 ## [0.1.3](https://github.com/hansjlachmann/goeasyerp-vscode/compare/goeasyerp-v0.1.2...goeasyerp-v0.1.3) (2026-12-10)
 
 
