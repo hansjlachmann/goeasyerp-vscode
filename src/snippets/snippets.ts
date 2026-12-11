@@ -5,6 +5,8 @@ export interface Context {
   table: number;
   page: number;
   field: number;
+  /** Whether the base in use reads an extension's table or page by name. */
+  names: boolean;
 }
 
 export interface Snippet {
@@ -60,9 +62,9 @@ export const SNIPPETS: Snippet[] = [
     name: 'ge-tableext',
     description: 'Fields on a table of the base',
     where: 'tables',
-    body: ({ prefix, field }) =>
+    body: ({ prefix, field, names }) =>
       lines(
-        'extends_table: ${1:18}',
+        `extends_table: \${1:${names ? 'Customer' : 18}}`,
         'fields:',
         `  - name: ${prefix}_\${2:points}`,
         `    no: ${field}`,
@@ -75,9 +77,9 @@ export const SNIPPETS: Snippet[] = [
     name: 'ge-tableext-text',
     description: 'A text or code field on a table of the base',
     where: 'tables',
-    body: ({ prefix, field }) =>
+    body: ({ prefix, field, names }) =>
       lines(
-        'extends_table: ${1:18}',
+        `extends_table: \${1:${names ? 'Customer' : 18}}`,
         'fields:',
         `  - name: ${prefix}_\${2:description}`,
         `    no: ${field}`,
@@ -135,9 +137,9 @@ export const SNIPPETS: Snippet[] = [
     name: 'ge-pageext',
     description: 'Fields, a section and a button on a page of the base',
     where: 'pages',
-    body: ({ prefix }) =>
+    body: ({ prefix, names }) =>
       lines(
-        'extends: ${1:21}',
+        `extends: \${1:${names ? 'Customer Card' : 21}}`,
         'layout:',
         '  sections:',
         '    - name: General',
@@ -158,9 +160,9 @@ export const SNIPPETS: Snippet[] = [
     name: 'ge-pagefield',
     description: 'One field on a card page of the base',
     where: 'pages',
-    body: ({ prefix }) =>
+    body: ({ prefix, names }) =>
       lines(
-        'extends: ${1:21}',
+        `extends: \${1:${names ? 'Customer Card' : 21}}`,
         'layout:',
         '  sections:',
         '    - name: ${2:General}',

@@ -88,11 +88,13 @@ interface Rule {
   kind: Kind;
   /** What is written: the object's number, or its name. */
   as: 'number' | 'name';
+  /** Also takes the object's name, from the base release that reads names (NAMES_FROM). */
+  named?: boolean;
 }
 
 const RULES: Rule[] = [
-  { folder: 'tables/', key: 'extends_table', kind: 'table', as: 'number' },
-  { folder: 'pages/', key: 'extends', kind: 'page', as: 'number' },
+  { folder: 'tables/', key: 'extends_table', kind: 'table', as: 'number', named: true },
+  { folder: 'pages/', key: 'extends', kind: 'page', as: 'number', named: true },
   { folder: 'menus/', key: 'page_id', kind: 'page', as: 'number' },
   { folder: 'custom/pages/', key: 'source_table', kind: 'table', as: 'name' },
 ];
@@ -116,11 +118,29 @@ export function referenceIn(path: string, line: string): Reference | undefined {
     const head = new RegExp(`^[ \\t]*(?:-[ \\t]+)?${rule.key}:[ \\t]*`).exec(line);
     if (head) {
       const start = head[0].length;
-      const end = start + /^[^\s#]*/.exec(line.slice(start))![0].length;
+      // up to a comment: a name may hold spaces
+      const end =
+        start +
+        line
+          .slice(start)
+          .replace(/(?:^|\s+)#.*$/, '')
+          .trimEnd().length;
       return { ...rule, start, end };
     }
   }
   return undefined;
+}
+
+/** A name as the base compares it: letter case, spaces and underscores do not matter. */
+function normalized(name: string): string {
+  return name.toLowerCase().replaceAll(/[\s_]+/g, '');
+}
+
+/** Whether another entry has the same name: the base refuses such a name, it needs the number. */
+export function isAmbiguous(entries: Entry[], entry: Entry): boolean {
+  return entries.some(
+    (other) => other.id !== entry.id && normalized(other.name) === normalized(entry.name),
+  );
 }
 
 const WORDS = /^(true|false|null|yes|no|on|off|y|n|~)$/i;

@@ -25,10 +25,10 @@ type `ge-table` in `tables/`, it is not offered; it belongs in `custom/tables/`.
 | `ge-table` | `custom/tables/` | A table of your own, with a code, a description and a key | name, caption |
 | `ge-list` | `custom/pages/` | A list page | name, table, first column, second column |
 | `ge-card` | `custom/pages/` | A card page | name, table, first field, second field |
-| `ge-tableext` | `tables/` | A field of any type on a base table | table number, name, type, caption |
-| `ge-tableext-text` | `tables/` | A text or code field on a base table | table number, name, type, length, caption |
-| `ge-pageext` | `pages/` | A field after another, a new section, and a button in a menu button | page number, field, after, section, field, button, menu button, page to run |
-| `ge-pagefield` | `pages/` | One field in a section of a base card page | page number, section, field, after |
+| `ge-tableext` | `tables/` | A field of any type on a base table | table, name, type, caption |
+| `ge-tableext-text` | `tables/` | A text or code field on a base table | table, name, type, length, caption |
+| `ge-pageext` | `pages/` | A field after another, a new section, and a button in a menu button | page, field, after, section, field, button, menu button, page number to run |
+| `ge-pagefield` | `pages/` | One field in a section of a base card page | page, section, field, after |
 | `ge-menu` | `menus/` | An entry of the main menu | menu file, sub-menu, after, name, page number |
 | `ge-texts` | `translations/<language>/` | The captions of a table and its fields | table, caption, field captions |
 | `ge-register` | Go files | The `Register` function | none |
@@ -36,7 +36,11 @@ type `ge-table` in `tables/`, it is not offered; it belongs in `custom/tables/`.
 | `ge-function` | Go files | A function that a page's button runs | table, name, function |
 | `ge-subscribe` | Go files | Logic that runs after a sales document is posted | function name |
 
-The numbers are not placeholders. A table or page number is the next free number of your app's
+The table or page that an extension extends is written by name (`extends_table: Customer`,
+`extends: Customer Card`) when the downloaded base is 0.1.219 or newer, and by number before that.
+Set `min_version` in `application.yaml` to 0.1.219 or newer when your app uses names.
+
+The numbers of your own objects and fields are not placeholders. A table or page number is the next free number of your app's
 number series, and a field number is the next free number of its field series. **GoEasyERP: Next
 Free Object No.** and **Next Free Field No.** insert the same numbers anywhere in a file.
 
@@ -46,7 +50,7 @@ An app with the prefix `lp`. Create `tables/18-customer.extend.yaml`, type `ge-t
 press **Ctrl+Space** and **Enter**. You get:
 
 ```yaml
-extends_table: 18
+extends_table: Customer
 fields:
   - name: lp_description
     no: 50000
@@ -56,15 +60,15 @@ fields:
     caption: Description
 ```
 
-Press **Tab** to go through the placeholders: the table (`18` is the Customer; see below for finding
-other tables by name), the field's name, the type (`types.Text` or `types.Code`), the length and the
+Press **Tab** to go through the placeholders: the table (`Customer`; type another name, and the list
+below helps), the field's name, the type (`types.Text` or `types.Code`), the length and the
 caption.
 
 Then create `pages/21-customer-card.extend.yaml`, type `ge-pagefield`, and fill in the section
 and the field it goes after:
 
 ```yaml
-extends: 21
+extends: Customer Card
 layout:
   sections:
     - name: General
@@ -86,12 +90,13 @@ Press **F5**. The browser opens, and the field is on the Customer Card.
 
 Where a file refers to something of the base application, the extension offers a list of what
 exists. Type a part of a name, or press **Ctrl+Space**, and choose with **Enter**. The list is
-filtered as you type, and the number of a table or page counts too: `18` finds the Customer.
+filtered as you type, and the number of a table or page counts too: `18` finds the Customer. In
+`menus/`, `page_id:` still takes a number, and so does `run_page:` on an action.
 
 | In this file | After this key | The list holds | Writes |
 |---|---|---|---|
-| `tables/` | `extends_table:` | The tables of the base | The table's number |
-| `pages/` | `extends:` | The pages of the base | The page's number |
+| `tables/` | `extends_table:` | The tables of the base | The table's name, or its number for a base before 0.1.219 |
+| `pages/` | `extends:` | The pages of the base | The page's name, or its number for a base before 0.1.219 and for a name that two pages share |
 | `menus/` | `page_id:` | The pages of the base | The page's number |
 | `custom/pages/` | `source_table:` | The tables of the base | The table's name |
 | a page of your app | `source:` | The fields of the page's table, the base's and those your app added | The field's name |

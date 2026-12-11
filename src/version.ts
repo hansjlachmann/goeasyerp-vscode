@@ -1,6 +1,14 @@
 /** The oldest base release with the development endpoint. */
 export const MIN_BASE_VERSION = '0.1.194';
 
+/** The first base release in which an extension names the table or page it extends by name. */
+export const NAMES_FROM = '0.1.219';
+
+/** Whether a base version reads a table or page extension's object by name; false when unknown. */
+export function acceptsNames(version: string | undefined): boolean {
+  return version !== undefined && isVersion(version) && compareVersions(version, NAMES_FROM) >= 0;
+}
+
 const VERSION = /^(\d+)\.(\d+)\.(\d+)$/;
 
 export function isVersion(text: string): boolean {

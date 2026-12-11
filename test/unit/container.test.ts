@@ -12,7 +12,7 @@ import { usableVersions } from '../../src/container/releases';
 import { ContainerStore, projectName } from '../../src/container/store';
 import { passwordKey, passwordProblem } from '../../src/password';
 import type { Runner } from '../../src/runner';
-import { compareVersions } from '../../src/version';
+import { acceptsNames, compareVersions } from '../../src/version';
 
 const ok = { code: 0, stdout: '', stderr: '' };
 
@@ -20,6 +20,11 @@ describe('versions', () => {
   it('compares by number, not by text', () => {
     expect(compareVersions('0.1.1000', '0.1.194')).toBeGreaterThan(0);
     expect(compareVersions('0.1.194', '0.2.0')).toBeLessThan(0);
+    expect(acceptsNames('0.1.218')).toBe(false);
+    expect(acceptsNames('0.1.219')).toBe(true);
+    expect(acceptsNames('0.1.1000')).toBe(true);
+    expect(acceptsNames(undefined)).toBe(false);
+    expect(acceptsNames('latest')).toBe(false);
     expect(compareVersions('1.0.0', '1.0.0')).toBe(0);
   });
 

@@ -2,7 +2,13 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { parseEntry, readCatalog, referenceIn, yamlText } from '../../src/base/catalog';
+import {
+  isAmbiguous,
+  parseEntry,
+  readCatalog,
+  referenceIn,
+  yamlText,
+} from '../../src/base/catalog';
 
 const TABLE = `# A comment before the section
 table:
@@ -96,6 +102,29 @@ describe('a reference to a table or page of the base', () => {
     expect(referenceIn('tables/18-x.extend.yaml', 'name: extends_table: 18')).toBeUndefined();
     expect(referenceIn('tables/readme.md', 'extends_table: 18')).toBeUndefined();
     expect(referenceIn('.outside', 'extends_table: 18')).toBeUndefined();
+  });
+});
+
+describe('a reference by name', () => {
+  it('takes a name with spaces up to a comment', () => {
+    const line = 'extends: Customer Card  # the card';
+    expect(referenceIn('pages/21-c.extend.yaml', line)).toMatchObject({
+      named: true,
+      start: 9,
+      end: 22,
+    });
+    expect(referenceIn('menus/admin.extend.yaml', 'page_id: 22')?.named).toBeUndefined();
+  });
+
+  it('finds a name two objects share, letter case, spaces and underscores aside', () => {
+    const entries = [
+      { id: 48, name: 'Sales Orders' },
+      { id: 9305, name: 'sales_orders' },
+      { id: 21, name: 'Customer Card' },
+    ];
+    expect(isAmbiguous(entries, entries[0])).toBe(true);
+    expect(isAmbiguous(entries, entries[1])).toBe(true);
+    expect(isAmbiguous(entries, entries[2])).toBe(false);
   });
 });
 

@@ -10,8 +10,10 @@ import {
   type ObjectType,
   type ReadText,
 } from '../app/numbers';
+import type { BaseWorkspace } from '../base/workspace';
 import { messages } from '../messages';
 import { missingImports, snippetsFor, type Context } from '../snippets/snippets';
+import { acceptsNames } from '../version';
 import type { BaseCommands } from './base';
 
 /** The text of a file, with the changes not saved yet. */
@@ -42,15 +44,16 @@ export class EditingCommands implements vscode.CompletionItemProvider {
     document: vscode.TextDocument,
     position: vscode.Position,
   ): Promise<vscode.CompletionItem[]> {
-    const app = (await this.base.open())?.app;
-    if (!app) {
+    const workspace = await this.base.open();
+    const app = workspace?.app;
+    if (!workspace || !app) {
       return [];
     }
     const snippets = snippetsFor(this.pathInApp(app, document));
     if (snippets.length === 0) {
       return [];
     }
-    const context = await this.context(app).catch(() => undefined);
+    const context = await this.context(workspace).catch(() => undefined);
     if (!context) {
       return []; // application.yaml cannot be read at the moment
     }
@@ -78,7 +81,8 @@ export class EditingCommands implements vscode.CompletionItemProvider {
     return readIdentity(await readOpen(join(appDirectory(app), 'application.yaml')));
   }
 
-  private async context(app: App): Promise<Context> {
+  private async context(workspace: BaseWorkspace): Promise<Context> {
+    const app = workspace.app;
     const directory = appDirectory(app);
     const { prefix, objects, fields } = await this.identity(app);
     const object = async (type: ObjectType) =>
@@ -88,6 +92,7 @@ export class EditingCommands implements vscode.CompletionItemProvider {
       table: await object('table'),
       page: await object('page'),
       field: nextFree(fields, await usedFieldNumbers(directory, readOpen)) ?? 0,
+      names: acceptsNames(await workspace.lastVersion()),
     };
   }
 

@@ -7,7 +7,7 @@ import { nextFree, readIdentity, usedFieldNumbers, usedObjectNumbers } from '../
 import { expand, missingImports, SNIPPETS, snippetsFor } from '../../src/snippets/snippets';
 import { statusText } from '../../src/status';
 
-const context = { prefix: 'lp', table: 50001, page: 50002, field: 50010 };
+const context = { prefix: 'lp', table: 50001, page: 50002, field: 50010, names: false };
 
 describe('free numbers', () => {
   let root: string;
@@ -88,6 +88,24 @@ describe('snippets', () => {
     }
     const table = parse(expand(SNIPPETS[0].body(context))) as { table: object };
     expect(table.table).toMatchObject({ id: 50001, name: 'LP_Group' });
+  });
+
+  it('name what they extend only for a base that reads names', () => {
+    const first = (name: string, names: boolean) =>
+      expand(SNIPPETS.find((s) => s.name === name)!.body({ ...context, names })).split('\n')[0];
+    for (const name of ['ge-tableext', 'ge-tableext-text']) {
+      expect(first(name, false)).toBe('extends_table: 18');
+      expect(first(name, true)).toBe('extends_table: Customer');
+    }
+    for (const name of ['ge-pageext', 'ge-pagefield']) {
+      expect(first(name, false)).toBe('extends: 21');
+      expect(first(name, true)).toBe('extends: Customer Card');
+    }
+    for (const snippet of SNIPPETS.filter((s) => s.where !== 'go')) {
+      expect(
+        () => parse(expand(snippet.body({ ...context, names: true }))) as unknown,
+      ).not.toThrow();
+    }
   });
 
   it('fill repeated and chosen placeholders', () => {

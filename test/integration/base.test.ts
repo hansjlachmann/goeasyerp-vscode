@@ -264,7 +264,8 @@ describe(`a new app on base ${version}`, () => {
       baseVersion: version,
       series: { from: 50000, to: 50099 },
     });
-    const context = { prefix: 'sn', table: 50000, page: 50000, field: 50000 };
+    // the base of these tests (0.1.197) reads numbers only
+    const context = { prefix: 'sn', table: 50000, page: 50000, field: 50000, names: false };
     const text = (name: string, change: Partial<typeof context> = {}) =>
       expand(SNIPPETS.find((s) => s.name === name)!.body({ ...context, ...change }));
     const put = (path: string, content: string) => writeFile(join(app, path), content);

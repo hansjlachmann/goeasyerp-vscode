@@ -109,9 +109,13 @@ For every snippet's placeholders, worked examples, and what each list and check 
 ## Tables, pages and fields by name
 
 Where a file names a table or page of the base by its number, the extension offers them by name:
-type part of the name, and the number is written for you. This works for `extends_table:` in
-`tables/`, `extends:` in `pages/`, `page_id:` in `menus/`, and for `source_table:` in
-`custom/pages/`, which takes the table's name. Hover over a number to see the name. The lists come
+type part of the name, and it is written for you. This works for `extends_table:` in `tables/`,
+`extends:` in `pages/`, `page_id:` in `menus/`, and for `source_table:` in `custom/pages/`.
+`source_table:` always takes the table's name. `extends_table:` and `extends:` take the name from
+GoEasyERP 0.1.219 on, and the snippets and lists then write it (`extends_table: Customer`,
+`extends: Customer Card`); before that they write the number, and so does `page_id:`. A page name
+that two pages share, such as Sales Orders, is written as the number. An app that uses names needs
+`min_version` 0.1.219 or newer in its `application.yaml`. Hover over a number to see the name. The lists come
 from the base application's source that **Download Base** fetched, for the version your app uses.
 
 On a page, `source:` offers the fields of the page's table, the base's and those your app added.

@@ -1,8 +1,9 @@
 import * as vscode from 'vscode';
 import { pathInApp } from '../app/application';
-import { referenceIn, yamlText } from '../base/catalog';
+import { isAmbiguous, referenceIn, yamlText } from '../base/catalog';
 import type { Catalogs } from '../base/catalogs';
 import { messages } from '../messages';
+import { acceptsNames } from '../version';
 import type { BaseCommands } from './base';
 
 /**
@@ -32,7 +33,7 @@ export class ObjectReferences implements vscode.CompletionItemProvider, vscode.H
     if (!found || position.character < found.reference.start) {
       return [];
     }
-    const { reference, entries } = found;
+    const { reference, entries, names } = found;
     const typed = new vscode.Range(
       position.line,
       reference.start,
@@ -55,7 +56,11 @@ export class ObjectReferences implements vscode.CompletionItemProvider, vscode.H
       // Searched too: the name with spaces for its underscores, and the number ("18" finds the
       // Customer).
       item.filterText = `${entry.name} ${entry.name.replaceAll('_', ' ')} ${entry.id}`;
-      item.insertText = reference.as === 'number' ? String(entry.id) : yamlText(entry.name);
+      // A name where the base reads it, unless two objects have it: then the number.
+      const byName =
+        reference.as === 'name' ||
+        (reference.named === true && names && !isAmbiguous(entries, entry));
+      item.insertText = byName ? yamlText(entry.name) : String(entry.id);
       item.range = { inserting: typed, replacing: whole };
       return item;
     });
@@ -103,6 +108,8 @@ export class ObjectReferences implements vscode.CompletionItemProvider, vscode.H
       return undefined;
     }
     const list = await this.catalogs.get(reference.kind);
-    return list ? { reference, entries: list.entries } : undefined;
+    return list
+      ? { reference, entries: list.entries, names: acceptsNames(await workspace.lastVersion()) }
+      : undefined;
   }
 }
