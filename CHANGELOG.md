@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.5](https://github.com/hansjlachmann/goeasyerp-vscode/compare/goeasyerp-v0.1.4...goeasyerp-v0.1.5) (2026-12-11)
+
+
+### Documentation
+
+* describe snippets and completion in detail ([02f1c3c](https://github.com/hansjlachmann/goeasyerp-vscode/commit/02f1c3cee8e1c5e45cbbec03dcc773f2abffd10e))
+
 ## [0.1.4](https://github.com/hansjlachmann/goeasyerp-vscode/compare/goeasyerp-v0.1.3...goeasyerp-v0.1.4) (2026-12-10)
 
 
