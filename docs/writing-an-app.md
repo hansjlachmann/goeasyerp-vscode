@@ -1,0 +1,136 @@
+# Writing an app with snippets and completion
+
+This guide shows how to write the files of a GoEasyERP extension app with the help of the
+extension: the snippets that write a whole file, the lists that appear while you type, and the
+checks that mark a mistake. It assumes you have a container running and an app open (see the
+[README](../README.md)), and that you have run **GoEasyERP: Download Base** once. The lists need
+the base application's source it fetches.
+
+## Snippets
+
+A snippet writes the start of a file for you, with your app's prefix and the next free numbers
+filled in.
+
+1. Create a file in the right folder of your app (the table below says which).
+2. Type the start of the snippet's name, for example `ge-tableext`, and press **Ctrl+Space**.
+3. Choose the snippet with **Enter**. The text appears, with the first placeholder selected.
+4. Type to replace the selected placeholder, and press **Tab** to go to the next one. **Shift+Tab**
+   goes back. **Esc** leaves the placeholders, and you can edit the text freely.
+
+A snippet is only offered in the folder it belongs to, because it is only useful there. If you
+type `ge-table` in `tables/`, it is not offered; it belongs in `custom/tables/`.
+
+| Snippet | Folder | Writes | Placeholders, in the order of **Tab** |
+|---|---|---|---|
+| `ge-table` | `custom/tables/` | A table of your own, with a code, a description and a key | name, caption |
+| `ge-list` | `custom/pages/` | A list page | name, table, first column, second column |
+| `ge-card` | `custom/pages/` | A card page | name, table, first field, second field |
+| `ge-tableext` | `tables/` | A field of any type on a base table | table number, name, type, caption |
+| `ge-tableext-text` | `tables/` | A text or code field on a base table | table number, name, type, length, caption |
+| `ge-pageext` | `pages/` | A field after another, a new section, and a button in a menu button | page number, field, after, section, field, button, menu button, page to run |
+| `ge-pagefield` | `pages/` | One field in a section of a base card page | page number, section, field, after |
+| `ge-menu` | `menus/` | An entry of the main menu | menu file, sub-menu, after, name, page number |
+| `ge-texts` | `translations/<language>/` | The captions of a table and its fields | table, caption, field captions |
+| `ge-register` | Go files | The `Register` function | none |
+| `ge-tablelogic` | Go files | The triggers of a table | table, name, field |
+| `ge-function` | Go files | A function that a page's button runs | table, name, function |
+| `ge-subscribe` | Go files | Logic that runs after a sales document is posted | function name |
+
+The numbers are not placeholders. A table or page number is the next free number of your app's
+number series, and a field number is the next free number of its field series. **GoEasyERP: Next
+Free Object No.** and **Next Free Field No.** insert the same numbers anywhere in a file.
+
+### Example: a text field on the Customer table, shown on the Customer Card
+
+An app with the prefix `lp`. Create `tables/18-customer.extend.yaml`, type `ge-tableext-text`,
+press **Ctrl+Space** and **Enter**. You get:
+
+```yaml
+extends_table: 18
+fields:
+  - name: lp_description
+    no: 50000
+    type: types.Text
+    db_name: lp_description
+    length: 100
+    caption: Description
+```
+
+Press **Tab** to go through the placeholders: the table (`18` is the Customer; see below for finding
+other tables by name), the field's name, the type (`types.Text` or `types.Code`), the length and the
+caption.
+
+Then create `pages/21-customer-card.extend.yaml`, type `ge-pagefield`, and fill in the section
+and the field it goes after:
+
+```yaml
+extends: 21
+layout:
+  sections:
+    - name: General
+      fields:
+        - source: lp_description
+          after: name
+```
+
+Press **F5**. The browser opens, and the field is on the Customer Card.
+
+### Example: a table of your own with a list page and a menu entry
+
+1. `custom/tables/50000-group.yaml`: `ge-table`.
+2. `custom/pages/50000-groups.yaml`: `ge-list`. Its `source_table` is the table's name.
+3. `menus/admin.extend.yaml`: `ge-menu`. Its `page_id` is the list page's number.
+4. **F5**, then open the menu entry you named.
+
+## Lists while you type
+
+Where a file refers to something of the base application, the extension offers a list of what
+exists. Type a part of a name, or press **Ctrl+Space**, and choose with **Enter**. The list is
+filtered as you type, and the number of a table or page counts too: `18` finds the Customer.
+
+| In this file | After this key | The list holds | Writes |
+|---|---|---|---|
+| `tables/` | `extends_table:` | The tables of the base | The table's number |
+| `pages/` | `extends:` | The pages of the base | The page's number |
+| `menus/` | `page_id:` | The pages of the base | The page's number |
+| `custom/pages/` | `source_table:` | The tables of the base | The table's name |
+| a page of your app | `source:` | The fields of the page's table, the base's and those your app added | The field's name |
+| a page of your app | `after:` or `before:` on a field | The fields the page already has in that section, or in a list's columns | The field's name |
+| a page of your app | `after:` or `before:` on a section | The page's sections | The section's name |
+| a page of your app | `after:` or `before:` on an action | The page's actions, or those inside a menu button when the action has `in:` | The action's name |
+| a page of your app | `in:` on an action | The page's menu buttons | The button's name |
+
+"A page of your app" is a file in `pages/` that extends a base page, or a page of your own in
+`custom/pages/`. For a page of your own, the lists hold what you have written in the file and the
+fields of its `source_table`.
+
+Hover over a table or page number, such as the `18` after `extends_table:`, to see its name.
+
+The lists come from the base application's source in your app's `.goeasyerp/` folder, for the
+version your app uses, so they work without a connection. They are empty until **Download Base**
+has run once.
+
+## Checks while you write
+
+The extension checks your YAML files against the base application's own description of them. It
+covers `application.yaml`, the files in `tables/`, `pages/` and `menus/` that end in
+`.extend.yaml`, the tables and pages in `custom/`, and the translations.
+
+- **Ctrl+Space** inside a file offers the keys that are allowed at that place and the values a key
+  can have.
+- A key that does not exist, or a value of the wrong kind, is underlined. Hover over it to read
+  what is wrong, and see **View > Problems** for all of them.
+
+This needs a base of version 0.1.195 or newer, because the descriptions come with the base's
+source. A file in `tables/` that does not end in `.extend.yaml` is not read by the build, and the
+extension does not check it either.
+
+## If something does not appear
+
+| What you see | What to check |
+|---|---|
+| No GoEasyERP commands in the Command Palette | VS Code may show **Restricted Mode**. The extension does not run in a folder that is not trusted: choose **Manage** in the banner and trust the folder. |
+| A snippet is not offered | Is the file in the folder of the snippet (see the table)? Does a file in `tables/`, `pages/` or `menus/` end in `.extend.yaml`? |
+| A list is empty, or not offered | Run **GoEasyERP: Download Base**. Is the cursor after the key, on the same line? |
+| No underlines, no keys offered | The base must be 0.1.195 or newer. Run **Download Base**, then reopen the file. |
+| Nothing at all | Open **GoEasyERP: Show Output**, and report what it says at the [issue tracker](https://github.com/hansjlachmann/goeasyerp-vscode/issues). |

@@ -86,7 +86,7 @@ the selected launch configuration and its state.
 ## Snippets
 
 Type the start of a name in a file of your app and press **Ctrl+Space**. The snippets fill in
-your app's prefix and the next free numbers.
+your app's prefix and the next free numbers. **Tab** moves to the next placeholder.
 
 | Snippet | In | Writes |
 |---|---|---|
@@ -102,6 +102,9 @@ your app's prefix and the next free numbers.
 | `ge-tablelogic` | Go files | A table's triggers |
 | `ge-function` | Go files | A function for a page's button |
 | `ge-subscribe` | Go files | Logic that runs after a sales posting |
+
+For every snippet's placeholders, worked examples, and what each list and check offers, see
+[Writing an app with snippets and completion](https://github.com/hansjlachmann/goeasyerp-vscode/blob/main/docs/writing-an-app.md).
 
 ## Tables, pages and fields by name
 
