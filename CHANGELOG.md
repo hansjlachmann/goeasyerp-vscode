@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.6](https://github.com/hansjlachmann/goeasyerp-vscode/compare/goeasyerp-v0.1.5...goeasyerp-v0.1.6) (2026-12-11)
+
+
+### Bug Fixes
+
+* restart the web server after upgrading a container ([d95c7d2](https://github.com/hansjlachmann/goeasyerp-vscode/commit/d95c7d2bdb043a6f558e43960f89e7bebef93be2))
+
 ## [0.1.5](https://github.com/hansjlachmann/goeasyerp-vscode/compare/goeasyerp-v0.1.4...goeasyerp-v0.1.5) (2026-12-11)
 
 
