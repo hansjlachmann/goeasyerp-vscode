@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
+  entryFor,
   isAmbiguous,
   parseEntry,
   readCatalog,
@@ -125,6 +126,25 @@ describe('a reference by name', () => {
     expect(isAmbiguous(entries, entries[0])).toBe(true);
     expect(isAmbiguous(entries, entries[1])).toBe(true);
     expect(isAmbiguous(entries, entries[2])).toBe(false);
+  });
+});
+
+describe('the entry a reference names', () => {
+  const entries = [
+    { id: 21, name: 'Customer Card' },
+    { id: 48, name: 'Sales Orders' },
+    { id: 9305, name: 'Sales Orders' },
+  ];
+
+  it('is found by number or by name', () => {
+    expect(entryFor(entries, 21)?.id).toBe(21);
+    expect(entryFor(entries, '21')?.id).toBe(21);
+    expect(entryFor(entries, 'customer_card')?.id).toBe(21);
+  });
+
+  it('is not found by a name two entries have', () => {
+    expect(entryFor(entries, 'Sales Orders')).toBeUndefined();
+    expect(entryFor(entries, 9305)?.id).toBe(9305);
   });
 });
 

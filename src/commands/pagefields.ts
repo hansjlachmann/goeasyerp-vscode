@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import * as vscode from 'vscode';
 import { appDirectory, pathInApp } from '../app/application';
 import type { Catalogs } from '../base/catalogs';
-import { yamlText, type Entry } from '../base/catalog';
+import { entryFor, sameName, yamlText, type Entry } from '../base/catalog';
 import {
   actionNames,
   buttonNames,
@@ -91,8 +91,9 @@ export class PageFields implements vscode.CompletionItemProvider {
 
   private async fields(directory: string, slot: Slot, text: string): Promise<TableField[]> {
     const own = pageLayout(text);
-    const pages = slot.extendsId !== undefined ? await this.catalogs.get('page') : undefined;
-    const page = pages?.entries.find((entry) => entry.id === slot.extendsId);
+    const pages = slot.extends !== undefined ? await this.catalogs.get('page') : undefined;
+    const page =
+      pages && slot.extends !== undefined ? entryFor(pages.entries, slot.extends) : undefined;
     const base = page?.file
       ? pageLayout(await readFile(page.file, 'utf8').catch(() => ''))
       : undefined;
@@ -140,8 +141,12 @@ export class PageFields implements vscode.CompletionItemProvider {
     const fields: TableField[] = [];
     for (const file of await yamlFiles(join(directory, 'tables'))) {
       const extension = extensionFields(await readOpen(file).catch(() => ''));
-      if (extension?.table === table.id) {
-        fields.push(...extension.fields);
+      const reference = extension?.table;
+      if (
+        reference !== undefined &&
+        (typeof reference === 'number' ? reference === table.id : sameName(reference, table.name))
+      ) {
+        fields.push(...(extension?.fields ?? []));
       }
     }
     return fields;

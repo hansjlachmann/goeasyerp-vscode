@@ -20,8 +20,8 @@ export interface Slot {
   /** The card section the line is in; undefined in a list's repeater. */
   section?: string;
   repeater: boolean;
-  /** The number of the base page an extension file extends. */
-  extendsId?: number;
+  /** The base page an extension file extends: its number, or its name. */
+  extends?: number | string;
   /** The table a page of the app's own shows. */
   sourceTable?: string;
 }
@@ -57,11 +57,11 @@ export function slotAt(text: string, line: number): Slot | undefined {
   }
   const kind = key === 'source' ? 'source' : 'anchor';
   const anchor = key === 'after' || key === 'before';
-  const extendsId = document.get('extends');
+  const extended = document.get('extends');
   const sourceTable = document.getIn([...root, 'source_table']);
   const base = {
     kind,
-    ...(typeof extendsId === 'number' ? { extendsId } : {}),
+    ...(typeof extended === 'number' || typeof extended === 'string' ? { extends: extended } : {}),
     ...(typeof sourceTable === 'string' ? { sourceTable } : {}),
   } as const;
   // actions[n].in / .after / .before
@@ -186,13 +186,15 @@ export function tableFields(text: string): TableField[] {
   return asFields((read(text) as { table?: { fields?: unknown } } | null)?.table?.fields);
 }
 
-/** The fields a table extension adds, and the number of the table it extends. */
-export function extensionFields(text: string): { table: number; fields: TableField[] } | undefined {
+/** The fields a table extension adds, and the table it extends: its number, or its name. */
+export function extensionFields(
+  text: string,
+): { table: number | string; fields: TableField[] } | undefined {
   const file = read(text) as {
     extends_table?: unknown;
     fields?: unknown;
   } | null;
-  return typeof file?.extends_table === 'number'
+  return typeof file?.extends_table === 'number' || typeof file?.extends_table === 'string'
     ? { table: file.extends_table, fields: asFields(file.fields) }
     : undefined;
 }

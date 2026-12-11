@@ -53,7 +53,7 @@ describe('a line of a page extension', () => {
       kind: 'source',
       section: 'General',
       repeater: false,
-      extendsId: 21,
+      extends: 21,
     });
   });
 
@@ -77,7 +77,7 @@ describe('a line of a page extension', () => {
   });
 
   it('is a section or an action when it is after or before one', () => {
-    expect(at(EXTENSION, 'after: Payments')).toMatchObject({ kind: 'section', extendsId: 21 });
+    expect(at(EXTENSION, 'after: Payments')).toMatchObject({ kind: 'section', extends: 21 });
     expect(at(EXTENSION, 'after: Sales')).toMatchObject({ kind: 'action' });
     expect(at(EXTENSION, 'after: Sales')).not.toHaveProperty('in');
   });
@@ -150,7 +150,17 @@ describe('the definitions of the base', () => {
       table: 18,
       fields: [{ name: 'lp_points', caption: 'Points' }],
     });
+    expect(extensionFields('extends_table: Customer\nfields:\n  - name: lp_points\n')).toEqual({
+      table: 'Customer',
+      fields: [{ name: 'lp_points' }],
+    });
     expect(extensionFields('fields: []')).toBeUndefined();
+  });
+
+  it('know the page an extension extends by its name', () => {
+    const text =
+      'extends: Customer Card\nlayout:\n  sections:\n    - name: General\n      fields:\n        - source: x\n          after: y\n';
+    expect(slotAt(text, 6)).toMatchObject({ kind: 'anchor', extends: 'Customer Card' });
   });
 
   const BUTTONS = `page:

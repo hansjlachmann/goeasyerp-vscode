@@ -136,6 +136,26 @@ function normalized(name: string): string {
   return name.toLowerCase().replaceAll(/[\s_]+/g, '');
 }
 
+/** Whether two names are the same to the base: letter case, spaces and underscores aside. */
+export function sameName(a: string, b: string): boolean {
+  return normalized(a) === normalized(b);
+}
+
+/** The entry a reference names, by number or by name; none when the name fits several. */
+export function entryFor(entries: Entry[], reference: number | string): Entry | undefined {
+  const id =
+    typeof reference === 'number'
+      ? reference
+      : /^\d+$/.test(reference)
+        ? Number(reference)
+        : undefined;
+  if (id !== undefined) {
+    return entries.find((entry) => entry.id === id);
+  }
+  const found = entries.filter((entry) => sameName(entry.name, String(reference)));
+  return found.length === 1 ? found[0] : undefined;
+}
+
 /** Whether another entry has the same name: the base refuses such a name, it needs the number. */
 export function isAmbiguous(entries: Entry[], entry: Entry): boolean {
   return entries.some(
