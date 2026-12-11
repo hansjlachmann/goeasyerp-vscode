@@ -68,6 +68,10 @@ export class ContainerManager {
   /** Starts a container and waits until its server answers. */
   async start(container: Container, progress: Progress = {}): Promise<void> {
     await this.compose(container, ['up', '-d'], progress);
+    await this.waitForVersion(container, progress);
+  }
+
+  private async waitForVersion(container: Container, progress: Progress): Promise<void> {
     const server = await waitForServer(localClient(container), {
       signal: progress.signal,
       timeout: START_TIMEOUT,
@@ -101,7 +105,11 @@ export class ContainerManager {
     await this.store.replaceFiles(container.project, files);
     const upgraded = { ...container, version };
     await this.store.save(upgraded);
-    await this.start(upgraded, progress);
+    await this.compose(upgraded, ['up', '-d'], progress);
+    // The web server found the old server's address when it started, and the new server may have
+    // another: it must look again, or it keeps answering 502.
+    await this.compose(upgraded, ['restart', 'web'], progress);
+    await this.waitForVersion(upgraded, progress);
     return upgraded;
   }
 

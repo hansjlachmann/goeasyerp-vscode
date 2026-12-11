@@ -198,7 +198,12 @@ describe('containers', () => {
       expect(await read(container, 'docker-compose.local.yml')).toContain('new https://');
       expect(await read(container, 'docker-compose.local.yml')).toContain('/v0.1.200/');
       expect(await read(container, 'docker-compose.local.yml.bak')).toContain('old https://');
-      expect(commands.at(-1)).toContain('up');
+      // the web server is restarted after the new servers are up: it keeps the old address
+      const verbs = commands
+        .map((args) => args.find((arg) => ['up', 'restart'].includes(arg)))
+        .filter(Boolean);
+      expect(verbs).toEqual(['up', 'restart']);
+      expect(commands.at(-1)).toEqual(expect.arrayContaining(['restart', 'web']));
       expect(upgraded.project).toBe(container.project);
     });
 
