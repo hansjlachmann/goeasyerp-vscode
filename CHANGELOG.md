@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.7](https://github.com/hansjlachmann/goeasyerp-vscode/compare/goeasyerp-v0.1.6...goeasyerp-v0.1.7) (2026-12-11)
+
+
+### Features
+
+* write the names of what an extension extends ([7b9c222](https://github.com/hansjlachmann/goeasyerp-vscode/commit/7b9c222fd24dd8be6b3a9d2e1dad32f6c4c3c6a1))
+
+
+### Bug Fixes
+
+* find fields when an extension names its page or table ([328ce22](https://github.com/hansjlachmann/goeasyerp-vscode/commit/328ce2211712fcb55f2effcb7beee14f47048a22))
+
 ## [0.1.6](https://github.com/hansjlachmann/goeasyerp-vscode/compare/goeasyerp-v0.1.5...goeasyerp-v0.1.6) (2026-12-11)
 
 
