@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.8](https://github.com/hansjlachmann/goeasyerp-vscode/compare/goeasyerp-v0.1.7...goeasyerp-v0.1.8) (2026-12-12)
+
+
+### Features
+
+* offer tables and fields in table relations and calculated fields ([6196b14](https://github.com/hansjlachmann/goeasyerp-vscode/commit/6196b148e0a7385e3813b52b40df0dc74626005d))
+
 ## [0.1.7](https://github.com/hansjlachmann/goeasyerp-vscode/compare/goeasyerp-v0.1.6...goeasyerp-v0.1.7) (2026-12-11)
 
 
