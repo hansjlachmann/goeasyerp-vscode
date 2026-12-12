@@ -127,6 +127,22 @@ The lists come from the base application's source in your app's `.goeasyerp/` fo
 version your app uses, so they work without a connection. They are empty until **Download Base**
 has run once.
 
+## Translations
+
+A page shows the text from `translations/<language>/`, not the `caption:` of the definition.
+Without one it shows the key, such as `tables.customer.fields.lp_points`.
+
+**GoEasyERP: Update Translations** writes them for you:
+
+1. It reads the app's tables, table extensions, pages, page extensions and menu entries.
+2. It creates `translations/en-US/`, `nb-NO/` and `da-DK/` (the languages of the base).
+3. It adds each missing text, starting with the `caption:`, or else the name, to `tables.yaml`,
+   `pages.yaml` or `common.yaml`. Texts the base application already has are left out.
+
+Run it again whenever you add something. Your texts and comments stay as they are. Search the
+folder for `# translate` to find what is still English. Then press **F5**. If you rename a field,
+the old text stays in the file, and **GoEasyERP: Show Output** lists the texts nothing uses.
+
 ## Checks while you write
 
 The extension checks your YAML files against the base application's own description of them. It
@@ -154,4 +170,5 @@ marks such a file in **View > Problems**: a file in `tables/`, `pages/` or `menu
 | A list is empty, or not offered | Run **GoEasyERP: Download Base**. Is the cursor after the key, on the same line? |
 | No underlines, no keys offered | The base must be 0.1.195 or newer. Run **Download Base**, then reopen the file. |
 | "The app requires base …, but … runs …" | The server in `launch.json` is older than your app needs. Change `server`, or run **Upgrade Local Container**. |
+| A page shows `tables.….fields.…` as a label | Run **Update Translations**, then publish. |
 | Nothing at all | Open **GoEasyERP: Show Output**, and report what it says at the [issue tracker](https://github.com/hansjlachmann/goeasyerp-vscode/issues). |

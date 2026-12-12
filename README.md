@@ -80,6 +80,7 @@ To start over with an empty database instead, remove the container and create a 
 | **Publish without opening** (Ctrl+F5) | The same, without the browser. |
 | **Unpublish App** | Removes the app from the development server. |
 | **Package App** | Writes the app's `.zip`, to upload to an installation. |
+| **Update Translations** | Creates the translation files and adds the texts they miss. |
 | **Next Free Object No.** / **Field No.** | Inserts the next free number of the app's number series. |
 | **Open in Browser** | Opens the server's start page. |
 | **Show Output** | Opens the extension's output. |
@@ -130,6 +131,14 @@ the page's menu buttons.
 In a table's fields, `table:` under `table_relation:` offers the tables, the base's and your own,
 and `field:`, `display_field:` and the lookup columns' `source:` offer the fields of that table.
 Calculated fields have the same lists for `source_table:`, `source_field:` and their flow filters.
+
+## Translations
+
+The captions the pages show come from the files in `translations/`, not from the `caption:` in a
+definition. Run **GoEasyERP: Update Translations** after you add tables, fields, pages, sections,
+actions or menu entries. It creates a folder for each language of the base application and adds
+the missing texts to `tables.yaml`, `pages.yaml` and `common.yaml`. It never changes a text that
+is there. Texts in other languages than English start in English, marked `# translate`.
 
 ## Checked YAML files
 

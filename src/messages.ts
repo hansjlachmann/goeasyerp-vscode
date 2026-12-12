@@ -126,6 +126,15 @@ export const messages = {
   terminalPath: (version: string) =>
     `Adds Go ${version}, which the base is built with, to the PATH.`,
 
+  translationsNeedBase: 'Run GoEasyERP: Download Base first.',
+  translationsAdded: (count: number) =>
+    `Added ${count} texts to translations/. Those marked "# translate" are still English.`,
+  translationsUpToDate: 'The translation files have every text of the app.',
+  translationsIncomplete: (count: number) =>
+    `Added ${count} texts, but some files were left out. See the output.`,
+  translationsSkipped: (file: string) => `${file} is not valid YAML: nothing was taken from it.`,
+  translationsUnused: (keys: string) => `Texts that no definition uses: ${keys}`,
+
   compileTask: 'Compile',
   auditing: 'App audit',
   refused: 'REFUSED',

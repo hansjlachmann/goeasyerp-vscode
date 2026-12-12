@@ -115,6 +115,11 @@
         "category": "GoEasyERP"
       },
       {
+        "command": "goeasyerp.updateTranslations",
+        "title": "%command.updateTranslations%",
+        "category": "GoEasyERP"
+      },
+      {
         "command": "goeasyerp.unpublishApp",
         "title": "%command.unpublishApp%",
         "category": "GoEasyERP"

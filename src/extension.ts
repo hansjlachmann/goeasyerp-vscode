@@ -12,6 +12,7 @@ import { PageFields } from './commands/pagefields';
 import { PublishCommands } from './commands/publish';
 import { SkippedFiles } from './commands/files';
 import { YamlSchemas } from './commands/schemas';
+import { TranslationCommands } from './commands/translations';
 import { ServerStatus } from './commands/server';
 import { Docker } from './container/docker';
 import { ContainerManager } from './container/manager';
@@ -55,6 +56,7 @@ export function activate(context: vscode.ExtensionContext): void {
     ...new PageFields(base, catalogs).register(),
     ...new YamlSchemas(base).register(),
     ...new SkippedFiles(base).register(),
+    ...new TranslationCommands(base, output).register(),
   );
   // Not awaited: it downloads, and activation must not wait for that.
   void base.activate();
