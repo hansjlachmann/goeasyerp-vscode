@@ -1,5 +1,8 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { parse } from 'yaml';
+import { BASE_APP_ID } from '../app/application';
+import { compareVersions, isVersion } from '../version';
 
 export const BASE_MODULE = 'github.com/hansjlachmann/goeasyerp';
 const MARKER = '// Written by the GoEasyERP extension.';
@@ -11,6 +14,26 @@ export function requiredBaseVersion(goMod: string): string | undefined {
     'm',
   );
   return pattern.exec(goMod)?.[1];
+}
+
+/**
+ * The oldest base version the app accepts: the newer of what its go.mod requires and the
+ * min_version of its dependency on the base in application.yaml.
+ */
+export function minimumBaseVersion(goMod: string, manifest: string): string | undefined {
+  let minimum: unknown;
+  try {
+    const file = parse(manifest) as {
+      application?: { dependencies?: { id?: unknown; min_version?: unknown }[] };
+    } | null;
+    minimum = file?.application?.dependencies?.find((d) => d?.id === BASE_APP_ID)?.min_version;
+  } catch {
+    // being edited: go.mod alone says
+  }
+  return [requiredBaseVersion(goMod)?.slice(1), minimum]
+    .filter((version): version is string => typeof version === 'string' && isVersion(version))
+    .sort(compareVersions)
+    .at(-1);
 }
 
 /** The go.work of an app's workspace: the app and the merged base. */

@@ -10,6 +10,7 @@ import { ObjectReferences } from './commands/objects';
 import { TableRelations } from './commands/relations';
 import { PageFields } from './commands/pagefields';
 import { PublishCommands } from './commands/publish';
+import { SkippedFiles } from './commands/files';
 import { YamlSchemas } from './commands/schemas';
 import { ServerStatus } from './commands/server';
 import { Docker } from './container/docker';
@@ -53,6 +54,7 @@ export function activate(context: vscode.ExtensionContext): void {
     ...new TableRelations(base, catalogs).register(),
     ...new PageFields(base, catalogs).register(),
     ...new YamlSchemas(base).register(),
+    ...new SkippedFiles(base).register(),
   );
   // Not awaited: it downloads, and activation must not wait for that.
   void base.activate();

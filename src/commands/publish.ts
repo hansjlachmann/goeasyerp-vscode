@@ -103,6 +103,10 @@ export class PublishCommands
       report(messages.connecting(target.server));
       // Logged in first, so that the password is asked for before the wait.
       const { client, session, version } = await this.connect(target, abort);
+      const minimum = await workspace.minimumVersion();
+      if (minimum && compareVersions(version, minimum) < 0) {
+        throw new Error(messages.serverOlder(minimum, target.server, version));
+      }
 
       report(messages.compiling);
       const result = await this.compiler.run(workspace, version, {

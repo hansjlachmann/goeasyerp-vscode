@@ -7,7 +7,7 @@ import type { DownloadOptions } from '../download';
 import { goEnvironment, requiredGoVersion, type GoToolchain } from '../go/toolchain';
 import type { Runner } from '../runner';
 import { definitionsHash } from './definitions';
-import { goWork, requiredBaseVersion, writeGoWork } from './gowork';
+import { goWork, minimumBaseVersion, requiredBaseVersion, writeGoWork } from './gowork';
 import { AppError, errorMessages, locate } from './problems';
 import { ensureSource, type FetchSource } from './source';
 
@@ -62,6 +62,13 @@ export class BaseWorkspace {
   async lastVersion(): Promise<string | undefined> {
     const { version } = await this.state();
     return typeof version === 'string' ? version : undefined;
+  }
+
+  /** The oldest base version the app accepts, when it says one. */
+  async minimumVersion(): Promise<string | undefined> {
+    const read = (name: string) =>
+      readFile(join(appDirectory(this.app), name), 'utf8').catch(() => '');
+    return minimumBaseVersion(await read('go.mod'), await read('application.yaml'));
   }
 
   /** The downloaded source of the base version used last; undefined before the first download. */

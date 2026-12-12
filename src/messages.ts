@@ -107,6 +107,17 @@ export const messages = {
     merge: 'Merging the app',
     generate: 'Generating the table code',
   },
+  serverOlder: (required: string, server: string, version: string) =>
+    `The app requires base ${required}, but ${server} runs ${version}. Change "server" in launch.json, or run Upgrade Local Container.`,
+  openLaunchJson: 'Open launch.json',
+  skippedFile: {
+    notExtension:
+      'The base does not read this file, so nothing in it is added. A file in tables, pages or menus must end in ".extend.yaml".',
+    notObject:
+      'The base does not read this file. A file in custom/tables or custom/pages must end in ".yaml", not ".yml" or ".extend.yaml".',
+    subfolder:
+      'The base does not read this file. Put it directly in custom/tables or custom/pages, not in a subfolder.',
+  },
   pickBaseVersion: 'Base version the app is built against',
   serverUnreachable: (server: string) => `${server} does not answer.`,
   serverTooOld: (server: string, version: string, minimum: string) =>

@@ -62,6 +62,10 @@ not touched.
 2. Run **GoEasyERP: Download Base**.
 3. Press **F5** to publish your app to the upgraded container.
 
+**Download Base** follows the server in `launch.json`. If that server is older than your app
+requires, the extension says so, fetches the version your app requires, and does not publish to
+that server.
+
 To start over with an empty database instead, remove the container and create a new one.
 
 ## Commands and keys
@@ -134,6 +138,10 @@ description of them: **Ctrl+Space** offers the keys and values, and an unknown o
 underlined. This covers `application.yaml`, table, page and menu extensions, your own tables and
 pages, and translations. The descriptions come with the base source that **Download Base**
 fetched, so you need GoEasyERP 0.1.195 or newer.
+
+A file with the wrong name for its folder is left out of your app without an error. The extension
+warns about it under **View > Problems**: a file in `tables/`, `pages/` or `menus/` must end in
+`.extend.yaml`, and a file in `custom/tables/` or `custom/pages/` in `.yaml`.
 
 ## launch.json
 

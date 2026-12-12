@@ -192,8 +192,10 @@ export class BaseCommands implements vscode.Disposable {
 
   private async version(workspace: BaseWorkspace, askServer: boolean): Promise<string | undefined> {
     const last = await workspace.lastVersion();
+    const minimum = await workspace.minimumVersion();
+    const accepted = (version: string) => !minimum || compareVersions(version, minimum) >= 0;
     if (!askServer && last) {
-      return last;
+      return accepted(last) ? last : minimum;
     }
     const folder = vscode.Uri.file(workspace.app.root);
     const server = launchServer(
@@ -202,15 +204,39 @@ export class BaseCommands implements vscode.Disposable {
     if (server) {
       try {
         const { version } = await new ServerClient(server).version(AbortSignal.timeout(5000));
-        if (isVersion(version) && compareVersions(version, MIN_BASE_VERSION) >= 0) {
+        if (!isVersion(version) || compareVersions(version, MIN_BASE_VERSION) < 0) {
+          this.output.appendLine(messages.serverTooOld(server, version, MIN_BASE_VERSION));
+        } else if (minimum && !accepted(version)) {
+          // the app cannot be merged into the server's base: use what it requires, and say why
+          this.warnOlderServer(workspace, minimum, server, version);
+          return minimum;
+        } else {
           return version;
         }
-        this.output.appendLine(messages.serverTooOld(server, version, MIN_BASE_VERSION));
       } catch {
         this.output.appendLine(messages.serverUnreachable(server));
       }
     }
-    return last ?? this.askVersion();
+    if (last) {
+      return accepted(last) ? last : minimum;
+    }
+    return minimum ?? this.askVersion();
+  }
+
+  private warnOlderServer(
+    workspace: BaseWorkspace,
+    minimum: string,
+    server: string,
+    version: string,
+  ): void {
+    const text = messages.serverOlder(minimum, server, version);
+    this.output.appendLine(text);
+    void vscode.window.showWarningMessage(text, messages.openLaunchJson).then((choice) => {
+      if (choice) {
+        const file = vscode.Uri.file(join(workspace.app.root, '.vscode', 'launch.json'));
+        void vscode.window.showTextDocument(file);
+      }
+    });
   }
 
   private async askVersion(): Promise<string | undefined> {

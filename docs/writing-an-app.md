@@ -139,8 +139,11 @@ covers `application.yaml`, the files in `tables/`, `pages/` and `menus/` that en
   what is wrong, and see **View > Problems** for all of them.
 
 This needs a base of version 0.1.195 or newer, because the descriptions come with the base's
-source. A file in `tables/` that does not end in `.extend.yaml` is not read by the build, and the
-extension does not check it either.
+source.
+
+The build leaves out a file with the wrong name for its folder, without an error. The extension
+marks such a file in **View > Problems**: a file in `tables/`, `pages/` or `menus/` must end in
+`.extend.yaml`, and a file directly in `custom/tables/` or `custom/pages/` in `.yaml`.
 
 ## If something does not appear
 
@@ -150,4 +153,5 @@ extension does not check it either.
 | A snippet is not offered | Is the file in the folder of the snippet (see the table)? Does a file in `tables/`, `pages/` or `menus/` end in `.extend.yaml`? |
 | A list is empty, or not offered | Run **GoEasyERP: Download Base**. Is the cursor after the key, on the same line? |
 | No underlines, no keys offered | The base must be 0.1.195 or newer. Run **Download Base**, then reopen the file. |
+| "The app requires base …, but … runs …" | The server in `launch.json` is older than your app needs. Change `server`, or run **Upgrade Local Container**. |
 | Nothing at all | Open **GoEasyERP: Show Output**, and report what it says at the [issue tracker](https://github.com/hansjlachmann/goeasyerp-vscode/issues). |
