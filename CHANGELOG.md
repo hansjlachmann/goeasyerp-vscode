@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.10](https://github.com/hansjlachmann/goeasyerp-vscode/compare/goeasyerp-v0.1.9...goeasyerp-v0.1.10) (2026-12-12)
+
+
+### Features
+
+* create and update an app's translation files ([1929b46](https://github.com/hansjlachmann/goeasyerp-vscode/commit/1929b465b834942b2fa76ac66dbb03aee8b8bd7f))
+
 ## [0.1.9](https://github.com/hansjlachmann/goeasyerp-vscode/compare/goeasyerp-v0.1.8...goeasyerp-v0.1.9) (2026-12-12)
 
 
