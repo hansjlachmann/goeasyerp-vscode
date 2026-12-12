@@ -123,6 +123,10 @@ On a page, `source:` offers the fields of the page's table, the base's and those
 columns, the sections, or the actions (those inside a menu button after its `in:`). `in:` offers
 the page's menu buttons.
 
+In a table's fields, `table:` under `table_relation:` offers the tables, the base's and your own,
+and `field:`, `display_field:` and the lookup columns' `source:` offer the fields of that table.
+Calculated fields have the same lists for `source_table:`, `source_field:` and their flow filters.
+
 ## Checked YAML files
 
 While you type, the extension checks your app's YAML files against the base application's own

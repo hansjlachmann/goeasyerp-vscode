@@ -1,21 +1,18 @@
-import { readdir, readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { readFile } from 'node:fs/promises';
 import * as vscode from 'vscode';
 import { appDirectory, pathInApp } from '../app/application';
 import type { Catalogs } from '../base/catalogs';
-import { entryFor, sameName, yamlText, type Entry } from '../base/catalog';
+import { entryFor, yamlText } from '../base/catalog';
 import {
   actionNames,
   buttonNames,
-  extensionFields,
   pageLayout,
   slotAt,
-  tableFields,
   type Slot,
   type TableField,
 } from '../base/pagefields';
 import type { BaseCommands } from './base';
-import { readOpen } from './editing';
+import { fieldsOfTable } from './tables';
 
 const HEAD = /^[ \t]*(?:-[ \t]+)?(?:source|after|before|in):[ \t]*/;
 
@@ -124,52 +121,6 @@ export class PageFields implements vscode.CompletionItemProvider {
     if (!tableName) {
       return [];
     }
-    const tables = await this.catalogs.get('table');
-    const table = tables?.entries.find((entry) => entry.name === tableName);
-    const fields: TableField[] = [];
-    if (table?.file) {
-      fields.push(...tableFields(await readFile(table.file, 'utf8').catch(() => '')));
-      fields.push(...(await this.addedFields(directory, table)));
-    } else {
-      fields.push(...(await this.ownTable(directory, tableName)));
-    }
-    return fields;
+    return fieldsOfTable(directory, this.catalogs, tableName);
   }
-
-  /** The fields the app's table extensions add to a base table. */
-  private async addedFields(directory: string, table: Entry): Promise<TableField[]> {
-    const fields: TableField[] = [];
-    for (const file of await yamlFiles(join(directory, 'tables'))) {
-      const extension = extensionFields(await readOpen(file).catch(() => ''));
-      const reference = extension?.table;
-      if (
-        reference !== undefined &&
-        (typeof reference === 'number' ? reference === table.id : sameName(reference, table.name))
-      ) {
-        fields.push(...(extension?.fields ?? []));
-      }
-    }
-    return fields;
-  }
-
-  /** The fields of a table of the app's own, found by its name. */
-  private async ownTable(directory: string, name: string): Promise<TableField[]> {
-    for (const file of await yamlFiles(join(directory, 'custom/tables'))) {
-      const text = await readOpen(file).catch(() => '');
-      if (new RegExp(`^  name:\\s*["']?${escape(name)}["']?\\s*(#.*)?$`, 'm').test(text)) {
-        return tableFields(text);
-      }
-    }
-    return [];
-  }
-}
-
-function escape(text: string): string {
-  return text.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-/** The YAML files below a folder, or none when it is not there. */
-async function yamlFiles(folder: string): Promise<string[]> {
-  const names = await readdir(folder, { recursive: true }).catch(() => [] as string[]);
-  return names.filter((name) => name.endsWith('.yaml')).map((name) => join(folder, name));
 }

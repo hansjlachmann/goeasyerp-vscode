@@ -26,7 +26,7 @@ export interface Slot {
   sourceTable?: string;
 }
 
-type Path = (string | number)[];
+export type Path = (string | number)[];
 
 const KEYS = new Set(['source', 'after', 'before', 'in']);
 
@@ -113,7 +113,7 @@ export function slotAt(text: string, line: number): Slot | undefined {
 }
 
 /** The keys and list positions from the top of the document to the line, as far as there are. */
-function pathAt(
+export function pathAt(
   document: Document.Parsed,
   lineOf: (offset: number) => number,
   line: number,

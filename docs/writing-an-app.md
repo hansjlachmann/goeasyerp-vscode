@@ -109,6 +109,18 @@ filtered as you type, and the number of a table or page counts too: `18` finds t
 `custom/pages/`. For a page of your own, the lists hold what you have written in the file and the
 fields of its `source_table`.
 
+In a table file (`tables/*.extend.yaml` and `custom/tables/`), a table relation and a calculated
+field have lists too:
+
+| After this key | The list holds |
+|---|---|
+| `table:` under `table_relation:`, and `source_table:` | The base's tables and your own |
+| `field:`, `display_field:`, and `source:` under `lookup_columns:` | The fields of the relation's table |
+| `source_field:`, and `field:` under `flow_filters:` | The fields of the calculated field's `source_table` |
+
+Choose the table first: the field lists come from it. They include the fields your app added to
+a base table.
+
 Hover over a table or page number, such as the `18` after `extends_table:`, to see its name.
 
 The lists come from the base application's source in your app's `.goeasyerp/` folder, for the

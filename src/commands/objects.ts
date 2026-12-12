@@ -47,9 +47,11 @@ export class ObjectReferences implements vscode.CompletionItemProvider, vscode.H
       Math.max(reference.end, position.character),
     );
     const detail = reference.kind === 'table' ? messages.tableDetail : messages.pageDetail;
+    // On a base before names, say why the number is written.
+    const numbersOnly = reference.named === true && !names;
     return entries.map((entry) => {
       const item = new vscode.CompletionItem(entry.name, vscode.CompletionItemKind.Reference);
-      item.detail = detail(entry.id);
+      item.detail = numbersOnly ? messages.writesNumber(detail(entry.id)) : detail(entry.id);
       if (entry.description) {
         item.documentation = entry.description;
       }

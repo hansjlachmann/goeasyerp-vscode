@@ -7,6 +7,7 @@ import { ContainerCommands } from './commands/containers';
 import { EditingCommands } from './commands/editing';
 import { NewAppCommand } from './commands/newApp';
 import { ObjectReferences } from './commands/objects';
+import { TableRelations } from './commands/relations';
 import { PageFields } from './commands/pagefields';
 import { PublishCommands } from './commands/publish';
 import { YamlSchemas } from './commands/schemas';
@@ -49,6 +50,7 @@ export function activate(context: vscode.ExtensionContext): void {
     ...status.register(),
     ...new EditingCommands(base).register(),
     ...new ObjectReferences(base, catalogs).register(),
+    ...new TableRelations(base, catalogs).register(),
     ...new PageFields(base, catalogs).register(),
     ...new YamlSchemas(base).register(),
   );
