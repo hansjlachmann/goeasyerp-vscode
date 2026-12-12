@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.9](https://github.com/hansjlachmann/goeasyerp-vscode/compare/goeasyerp-v0.1.8...goeasyerp-v0.1.9) (2026-12-12)
+
+
+### Features
+
+* warn about files the base skips and about an older server in launch.json ([0c99c94](https://github.com/hansjlachmann/goeasyerp-vscode/commit/0c99c949e9225eef9cbd5711175be67d88b56997))
+
 ## [0.1.8](https://github.com/hansjlachmann/goeasyerp-vscode/compare/goeasyerp-v0.1.7...goeasyerp-v0.1.8) (2026-12-12)
 
 
