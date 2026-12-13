@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.11](https://github.com/hansjlachmann/goeasyerp-vscode/compare/goeasyerp-v0.1.10...goeasyerp-v0.1.11) (2026-12-13)
+
+
+### Features
+
+* offer own tables to pages and every field type, warn before a password goes over plain http ([77b1dbc](https://github.com/hansjlachmann/goeasyerp-vscode/commit/77b1dbcd573abcb8b1defcc370a9be85a498b364))
+* show the elapsed time while publishing ([3ae1d62](https://github.com/hansjlachmann/goeasyerp-vscode/commit/3ae1d625be915a4c576d85c8b5622e926c448e5b))
+
+
+### CI/CD
+
+* run lint, types and unit tests on Windows and macOS ([8c927ca](https://github.com/hansjlachmann/goeasyerp-vscode/commit/8c927ca912c8c69ba8cdf745c4917bb59001d1b4))
+
 ## [0.1.10](https://github.com/hansjlachmann/goeasyerp-vscode/compare/goeasyerp-v0.1.9...goeasyerp-v0.1.10) (2026-12-12)
 
 
