@@ -182,6 +182,8 @@ warns about it under **View > Problems**: a file in `tables/`, `pages/` or `menu
 | `openBrowser` | Whether F5 opens the browser. |
 | `schemaUpdateMode` | `synchronize` adds new tables and fields. `recreate` is not available yet. |
 
+Over plain `http` to another computer, the extension asks before it sends the password.
+
 The password is never written to this file. The extension asks for it and keeps it in the secret
 storage of VS Code.
 

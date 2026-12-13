@@ -11,6 +11,7 @@ import { passwordKey } from '../password';
 import { publishPackage, unpublishApp, type FollowOptions } from '../publish/build';
 import {
   DEFAULT_CONFIGURATION,
+  isPlainRemote,
   readTarget,
   requestAddress,
   startPage,
@@ -37,6 +38,8 @@ export class PublishCommands
   implements vscode.DebugConfigurationProvider, vscode.DebugAdapterDescriptorFactory
 {
   private busy = false;
+  /** Servers the developer chose to send a password to over plain http. */
+  private readonly allowed = new Set<string>();
 
   constructor(
     private readonly base: BaseCommands,
@@ -248,6 +251,8 @@ export class PublishCommands
     if (!isVersion(version) || compareVersions(version, MIN_BASE_VERSION) < 0) {
       throw new Error(messages.serverTooOld(target.server, version, MIN_BASE_VERSION));
     }
+    // before the login, which sends the password, typed or stored
+    await this.allowPlainHttp(target.server);
     const key = passwordKey(target.server, target.user);
     const session = new Session(client, target.user, target.company, {
       stored: () => Promise.resolve(this.secrets.get(key)),
@@ -258,6 +263,22 @@ export class PublishCommands
     });
     await session.login();
     return { client, session, version };
+  }
+
+  /** Asks once before a password goes unencrypted to another computer. */
+  private async allowPlainHttp(server: string): Promise<void> {
+    if (!isPlainRemote(server) || this.allowed.has(server)) {
+      return;
+    }
+    const choice = await vscode.window.showWarningMessage(
+      messages.plainHttp(server),
+      { modal: true, detail: messages.plainHttpDetail },
+      messages.sendPassword,
+    );
+    if (choice !== messages.sendPassword) {
+      throw new Error(messages.passwordNotSent);
+    }
+    this.allowed.add(server);
   }
 
   private async askPassword(target: Target, problem?: string): Promise<string | undefined> {

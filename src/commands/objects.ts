@@ -1,10 +1,12 @@
 import * as vscode from 'vscode';
-import { pathInApp } from '../app/application';
+import { appDirectory, pathInApp } from '../app/application';
 import { isAmbiguous, referenceIn, yamlText } from '../base/catalog';
 import type { Catalogs } from '../base/catalogs';
+import { ownTableName } from '../base/relations';
 import { messages } from '../messages';
 import { acceptsNames } from '../version';
 import type { BaseCommands } from './base';
+import { ownTables } from './tables';
 
 /**
  * Tables and pages of the base by name: where a file of the app names one by its number
@@ -33,7 +35,7 @@ export class ObjectReferences implements vscode.CompletionItemProvider, vscode.H
     if (!found || position.character < found.reference.start) {
       return [];
     }
-    const { reference, entries, names } = found;
+    const { reference, entries, names, own } = found;
     const typed = new vscode.Range(
       position.line,
       reference.start,
@@ -49,7 +51,7 @@ export class ObjectReferences implements vscode.CompletionItemProvider, vscode.H
     const detail = reference.kind === 'table' ? messages.tableDetail : messages.pageDetail;
     // On a base before names, say why the number is written.
     const numbersOnly = reference.named === true && !names;
-    return entries.map((entry) => {
+    const items = entries.map((entry) => {
       const item = new vscode.CompletionItem(entry.name, vscode.CompletionItemKind.Reference);
       item.detail = numbersOnly ? messages.writesNumber(detail(entry.id)) : detail(entry.id);
       if (entry.description) {
@@ -66,6 +68,16 @@ export class ObjectReferences implements vscode.CompletionItemProvider, vscode.H
       item.range = { inserting: typed, replacing: whole };
       return item;
     });
+    // A page of the app can show a table of the app too.
+    for (const name of own) {
+      const item = new vscode.CompletionItem(name, vscode.CompletionItemKind.Reference);
+      item.detail = messages.ownTable;
+      item.filterText = `${name} ${name.replaceAll('_', ' ')}`;
+      item.insertText = yamlText(name);
+      item.range = { inserting: typed, replacing: whole };
+      items.push(item);
+    }
+    return items;
   }
 
   async provideHover(
@@ -102,16 +114,24 @@ export class ObjectReferences implements vscode.CompletionItemProvider, vscode.H
     if (!workspace) {
       return undefined;
     }
-    const reference = referenceIn(
-      pathInApp(workspace.app, document.uri.fsPath),
-      document.lineAt(line).text,
-    );
+    const path = pathInApp(workspace.app, document.uri.fsPath);
+    const reference = referenceIn(path, document.lineAt(line).text);
     if (!reference) {
       return undefined;
     }
     const list = await this.catalogs.get(reference.kind);
-    return list
-      ? { reference, entries: list.entries, names: acceptsNames(await workspace.lastVersion()) }
-      : undefined;
+    if (!list) {
+      return undefined;
+    }
+    const own =
+      reference.kind === 'table' && reference.as === 'name'
+        ? (await ownTables(appDirectory(workspace.app))).map(ownTableName)
+        : [];
+    return {
+      reference,
+      entries: list.entries,
+      own: own.filter((name) => name !== undefined),
+      names: acceptsNames(await workspace.lastVersion()),
+    };
   }
 }

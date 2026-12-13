@@ -59,6 +59,17 @@ export function readTarget(configuration: Record<string, unknown>): Target {
   };
 }
 
+/** Whether what is sent to the server can be read on the way: plain http to another computer. */
+export function isPlainRemote(server: string): boolean {
+  const { protocol, hostname } = new URL(server);
+  const local =
+    hostname === 'localhost' ||
+    hostname.endsWith('.localhost') ||
+    hostname === '[::1]' ||
+    /^127\.\d+\.\d+\.\d+$/.test(hostname);
+  return protocol === 'http:' && !local;
+}
+
 /** The address the extension calls. A local container listens on 127.0.0.1 only. */
 export function requestAddress(server: string): string {
   const url = new URL(server);

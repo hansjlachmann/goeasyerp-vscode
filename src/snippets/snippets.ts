@@ -29,7 +29,23 @@ const SALES = `"${BASE}/business-logic/salesposting"`;
 
 const lines = (...text: string[]) => `${text.join('\n')}\n`;
 const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
-const FIELD_TYPES = 'int,bool,types.Date,types.DateTime,types.Decimal';
+/** Every type of the base's table schema; the text types also have a snippet with a length. */
+export const FIELD_TYPES = [
+  'int',
+  'bool',
+  'types.Decimal',
+  'types.Date',
+  'types.DateTime',
+  'types.Code',
+  'types.Text',
+  'Option',
+  'int64',
+  'float64',
+  'string',
+  'time.Time',
+  '[]byte',
+  'RecordID',
+].join();
 
 export const SNIPPETS: Snippet[] = [
   {

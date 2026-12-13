@@ -4,7 +4,13 @@ import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { nextFree, readIdentity, usedFieldNumbers, usedObjectNumbers } from '../../src/app/numbers';
-import { expand, missingImports, SNIPPETS, snippetsFor } from '../../src/snippets/snippets';
+import {
+  expand,
+  FIELD_TYPES,
+  missingImports,
+  SNIPPETS,
+  snippetsFor,
+} from '../../src/snippets/snippets';
 import { statusText } from '../../src/status';
 
 const context = { prefix: 'lp', table: 50001, page: 50002, field: 50010, names: false };
@@ -129,5 +135,13 @@ describe('the status bar', () => {
     expect(text({ kind: 'offline' })).toContain('localhost:8080: offline');
     expect(text({ kind: 'running', build: 3 })).toContain('running build 3');
     expect(text({ kind: 'building', step: 'compile' })).toContain('Building… compile');
+  });
+});
+
+describe('the field types of ge-tableext', () => {
+  it('are all offered', () => {
+    const body = SNIPPETS.find((s) => s.name === 'ge-tableext')!.body(context);
+    expect(body).toContain(`|${FIELD_TYPES}|`);
+    expect(FIELD_TYPES.split(',')).toHaveLength(14);
   });
 });

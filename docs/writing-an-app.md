@@ -25,7 +25,7 @@ type `ge-table` in `tables/`, it is not offered; it belongs in `custom/tables/`.
 | `ge-table` | `custom/tables/` | A table of your own, with a code, a description and a key | name, caption |
 | `ge-list` | `custom/pages/` | A list page | name, table, first column, second column |
 | `ge-card` | `custom/pages/` | A card page | name, table, first field, second field |
-| `ge-tableext` | `tables/` | A field of any type on a base table | table, name, type, caption |
+| `ge-tableext` | `tables/` | A field of any type on a base table (a text or code field also needs `length:`, an option `options:`) | table, name, type, caption |
 | `ge-tableext-text` | `tables/` | A text or code field on a base table | table, name, type, length, caption |
 | `ge-pageext` | `pages/` | A field after another, a new section, and a button in a menu button | page, field, after, section, field, button, menu button, page number to run |
 | `ge-pagefield` | `pages/` | One field in a section of a base card page | page, section, field, after |

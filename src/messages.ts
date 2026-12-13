@@ -150,6 +150,11 @@ export const messages = {
     'schemaUpdateMode "recreate" is not available yet. Use "synchronize", which adds new tables and fields.',
   connecting: (server: string) => `Connecting to ${server}`,
   loginPassword: (user: string, server: string) => `Password of ${user} on ${server}`,
+  plainHttp: (server: string) => `Send your password to ${server} without encryption?`,
+  plainHttpDetail:
+    'The address starts with http and is not this computer, so others on the network can read the password. Use an https address if the server has one.',
+  sendPassword: 'Send Password',
+  passwordNotSent: 'The password was not sent.',
   compiling: 'Compiling',
   uploading: 'Publishing',
   building: (step: string) => `Building… ${step}`,

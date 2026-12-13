@@ -2,9 +2,9 @@
 
 ## Features
 
-- [ ] Offer your own tables, as well as the base's, after `source_table:` in `custom/pages/`.
-- [ ] Offer every field type in the `ge-tableext` snippets.
-- [ ] Warn before a password is sent over plain `http`.
+- [x] Offer your own tables, as well as the base's, after `source_table:` in `custom/pages/`.
+- [x] Offer every field type in the `ge-tableext` snippets.
+- [x] Warn before a password is sent over plain `http`.
 - [ ] Debug the app's Go code from VS Code: breakpoints, stepping and variables. F5 only
       publishes today.
 - [ ] Code coverage: show in the editor which lines of Go code have been executed, in the app

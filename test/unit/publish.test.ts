@@ -5,6 +5,7 @@ import { goProblems } from '../../src/build/goOutput';
 import { PublishAdapter, type Message } from '../../src/debug/adapter';
 import { publishPackage, unpublishApp } from '../../src/publish/build';
 import {
+  isPlainRemote,
   DEFAULT_CONFIGURATION,
   readTarget,
   requestAddress,
@@ -262,5 +263,23 @@ describe("Go's errors", () => {
       { file: '/w/register.go', line: 4, message: 'undefined: missing' },
       { file: '/w/sub/a.go', line: 2, message: 'bad' },
     ]);
+  });
+});
+
+describe('a password over plain http', () => {
+  it('is asked about for another computer only', () => {
+    for (const server of ['http://192.0.2.10:8080', 'http://erp.example.com']) {
+      expect(isPlainRemote(server), server).toBe(true);
+    }
+    for (const server of [
+      'https://erp.example.com',
+      'http://localhost:8080',
+      'http://127.0.0.1:8081',
+      'http://[::1]:8080',
+      'http://app.localhost',
+    ]) {
+      expect(isPlainRemote(server), server).toBe(false);
+    }
+    expect(isPlainRemote('http://127.example.com')).toBe(true);
   });
 });
