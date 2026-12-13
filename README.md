@@ -44,7 +44,8 @@ When VS Code asks whether you trust the app's folder, choose **Yes, I trust the 
 extension does not run in a folder that is not trusted.
 
 The first publish takes a few minutes, while the extension downloads Go and the base
-application. After that, a change of the app's code is typically live in about half a minute.
+application. After that, publishing typically takes about a minute with GoEasyERP 0.1.221 or
+newer. It depends on your computer and on what changed.
 
 In the app's folder the extension keeps its downloads in `.goeasyerp/`, writes `go.work`, and,
 when it provides Go, sets `go.goroot` in the workspace settings. A new app's `.gitignore` leaves

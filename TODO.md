@@ -25,5 +25,5 @@
 ## Testing and documentation
 
 - [ ] Test on Windows.
-- [ ] Run the checks on Windows and macOS in CI.
+- [x] Run the checks on Windows and macOS in CI. Container tests run on Linux only.
 - [ ] Update the setup guide on the website to the current version.
