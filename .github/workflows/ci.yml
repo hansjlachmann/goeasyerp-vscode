@@ -54,6 +54,41 @@ jobs:
           path: '*.vsix'
           if-no-files-found: error
 
+  # The same checks where developers also work. The job above keeps its name, which the branch
+  # rules require; container tests need Linux containers and run on Linux only.
+  other-systems:
+    name: Unit tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type check
+        run: npm run check-types
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Package the extension
+        run: npm run package
+
   # A development container's whole life, with Docker and the published images of the base
   integration:
     name: Container tests
@@ -80,7 +115,7 @@ jobs:
 
   release-please:
     name: Release
-    needs: [build, integration]
+    needs: [build, other-systems, integration]
     if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     permissions:
