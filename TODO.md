@@ -5,15 +5,22 @@
 - [ ] Offer your own tables, as well as the base's, after `source_table:` in `custom/pages/`.
 - [ ] Offer every field type in the `ge-tableext` snippets.
 - [ ] Warn before a password is sent over plain `http`.
+- [ ] Debug the app's Go code from VS Code: breakpoints, stepping and variables. F5 only
+      publishes today.
+- [ ] Code coverage: show in the editor which lines of Go code have been executed, in the app
+      and in the base application (from the downloaded base source; generated code from the
+      merged copy). Needs the recording in the base application, below.
 
 ## In the base application
 
 - [ ] Accept page names, not only numbers, in `run_page:` and `page_id:`.
-- [ ] Split the generated table code into several packages, to make publishing faster. All 272
-      tables are one Go package of 20 MB, so a change to one field compiles all of it again.
-      Measured with base 0.1.220 on 8 cores: in the container, a build with a table change took
-      2m21s, 2m12s of it compiling. The same kind of change compiled in 88s outside the
-      container, 54s of that in the table package. How much a split saves is not tested.
+- [x] Split the generated table code into several packages, to make publishing faster. Done in
+      base 0.1.221, one package for each table. Measured on 4 cores, a field added to Customer:
+      41.7 s → 18.8 s (peak memory 2.8 → 1.3 GB).
+- [ ] Code coverage: record which Go code is executed while a development server runs. Go can
+      build a program for this (`go build -cover`); the server has to write the counts out while
+      it runs, and offer them to the extension. Cover the base's own packages as well as the
+      apps' (`-coverpkg`), and measure what it costs in build time and speed. Not tried.
 
 ## Testing and documentation
 

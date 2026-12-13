@@ -20,6 +20,7 @@ import { BaseWorkspace } from '../../src/base/workspace';
 import { goEnvironment, GoToolchains, type GoToolchain } from '../../src/go/toolchain';
 import { run } from '../../src/runner';
 import { expand, missingImports, SNIPPETS } from '../../src/snippets/snippets';
+import { acceptsNames } from '../../src/version';
 import { TESTED_BASE_VERSION } from './version';
 
 const version = process.env.BASE_VERSION ?? TESTED_BASE_VERSION;
@@ -84,6 +85,20 @@ describe(`a new app on base ${version}`, () => {
     });
     expect(result.code, result.stderr).toBe(0);
     return result.stdout;
+  };
+
+  /** The generated file of a base table; newer bases have a package for each table. */
+  const generated = async (table: string) => {
+    const folder = join(root, '.goeasyerp/work/backend/generated/tables');
+    const split = await access(join(folder, 'internal')).then(
+      () => true,
+      () => false,
+    );
+    return {
+      split,
+      folder,
+      file: join(folder, split ? `internal/${table}` : '', `${table}_gen.go`),
+    };
   };
 
   beforeAll(async () => {
@@ -154,8 +169,10 @@ describe(`a new app on base ${version}`, () => {
       'definition',
       `register.go:${line + 1}:${column}`,
     ]);
+    // the name is in the package apps import: with a package for each table, in its front
+    const customer = await generated('customer');
     expect(relative(root, output.split(':')[0])).toBe(
-      '.goeasyerp/work/backend/generated/tables/customer_gen.go',
+      relative(root, customer.split ? join(customer.folder, 'tables_gen.go') : customer.file),
     );
   });
 
@@ -196,8 +213,11 @@ describe(`a new app on base ${version}`, () => {
     await rm(join(root, 'custom/tables/50000-lp-tier.yaml'));
     await workspace.sync(version, options);
     await go(['build', './...']);
-    const customer = join(root, '.goeasyerp/work/backend/generated/tables/customer_gen.go');
-    expect(await readFile(customer, 'utf8')).not.toContain('Lp_points');
+    const customer = await generated('customer');
+    expect(await readFile(customer.file, 'utf8')).not.toContain('Lp_points');
+    if (customer.split) {
+      await expect(access(join(customer.folder, 'internal/lptier'))).rejects.toThrow();
+    }
   });
 
   describe('compiling', () => {
@@ -264,8 +284,8 @@ describe(`a new app on base ${version}`, () => {
       baseVersion: version,
       series: { from: 50000, to: 50099 },
     });
-    // the base of these tests (0.1.197) reads numbers only
-    const context = { prefix: 'sn', table: 50000, page: 50000, field: 50000, names: false };
+    const names = acceptsNames(version);
+    const context = { prefix: 'sn', table: 50000, page: 50000, field: 50000, names };
     const text = (name: string, change: Partial<typeof context> = {}) =>
       expand(SNIPPETS.find((s) => s.name === name)!.body({ ...context, ...change }));
     const put = (path: string, content: string) => writeFile(join(app, path), content);
