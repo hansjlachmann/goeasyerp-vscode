@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.12](https://github.com/hansjlachmann/goeasyerp-vscode/compare/goeasyerp-v0.1.11...goeasyerp-v0.1.12) (2026-12-13)
+
+
+### Documentation
+
+* say how long a publish takes now ([9bedd1f](https://github.com/hansjlachmann/goeasyerp-vscode/commit/9bedd1f12c2f3c046223752afc27716f018dc611))
+
 ## [0.1.11](https://github.com/hansjlachmann/goeasyerp-vscode/compare/goeasyerp-v0.1.10...goeasyerp-v0.1.11) (2026-12-13)
 
 
