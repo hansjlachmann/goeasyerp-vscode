@@ -1,5 +1,6 @@
 import { createServer, type IncomingMessage, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { goProblems } from '../../src/build/goOutput';
 import { PublishAdapter, type Message } from '../../src/debug/adapter';
@@ -260,8 +261,8 @@ describe("Go's errors", () => {
   it('have a file and a line', () => {
     const output = '# pkg\nregister.go:4:19: undefined: missing\nvet: sub/a.go:2: bad';
     expect(goProblems(output, '/w')).toEqual([
-      { file: '/w/register.go', line: 4, message: 'undefined: missing' },
-      { file: '/w/sub/a.go', line: 2, message: 'bad' },
+      { file: join('/w', 'register.go'), line: 4, message: 'undefined: missing' },
+      { file: join('/w', 'sub/a.go'), line: 2, message: 'bad' },
     ]);
   });
 });

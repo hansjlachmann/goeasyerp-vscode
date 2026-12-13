@@ -116,7 +116,8 @@ describe('launch.json', () => {
 describe('merge errors', () => {
   const place = async (message: string) => {
     const problem = await locate(message, root, 'lp');
-    return [problem.file.slice(root.length + 1), problem.line];
+    // with forward slashes on Windows too, to compare
+    return [problem.file.slice(root.length + 1).replaceAll('\\', '/'), problem.line];
   };
   beforeEach(async () => {
     await mkdir(join(root, 'tables'));
