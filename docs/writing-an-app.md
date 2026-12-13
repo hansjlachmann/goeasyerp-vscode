@@ -170,5 +170,6 @@ marks such a file in **View > Problems**: a file in `tables/`, `pages/` or `menu
 | A list is empty, or not offered | Run **GoEasyERP: Download Base**. Is the cursor after the key, on the same line? |
 | No underlines, no keys offered | The base must be 0.1.195 or newer. Run **Download Base**, then reopen the file. |
 | "The app requires base …, but … runs …" | The server in `launch.json` is older than your app needs. Change `server`, or run **Upgrade Local Container**. |
+| **F5** takes several minutes | The server compiles itself with your app. The notification shows the step and the time. Make several table changes before you publish. |
 | A page shows `tables.….fields.…` as a label | Run **Update Translations**, then publish. |
 | Nothing at all | Open **GoEasyERP: Show Output**, and report what it says at the [issue tracker](https://github.com/hansjlachmann/goeasyerp-vscode/issues). |

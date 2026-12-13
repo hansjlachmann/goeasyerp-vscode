@@ -153,6 +153,8 @@ export const messages = {
   compiling: 'Compiling',
   uploading: 'Publishing',
   building: (step: string) => `Building… ${step}`,
+  buildingLong: (step: string) => `Building on the server, which takes a few minutes: ${step}`,
+  took: (time: string) => `Time taken: ${time}`,
   switching: 'Waiting for the server to run the build',
   buildFailed: (no: number, status: string, reason: string) =>
     `Build ${no} ${status.toLowerCase()}${reason ? `: ${reason}` : '.'}`,

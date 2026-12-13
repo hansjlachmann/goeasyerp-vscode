@@ -16,6 +16,7 @@ import {
   startPage,
   type Target,
 } from '../publish/config';
+import { TimedReport } from '../publish/elapsed';
 import { Session } from '../publish/session';
 import { AuditRefused, ServerClient } from '../server/client';
 import { compareVersions, isVersion, MIN_BASE_VERSION } from '../version';
@@ -211,7 +212,11 @@ export class PublishCommands
           const cancelled = new AbortController();
           token.onCancellationRequested(() => cancelled.abort());
           const abort = signal ? AbortSignal.any([signal, cancelled.signal]) : cancelled.signal;
-          return task(workspace, (message) => progress.report({ message }), abort);
+          const timed = new TimedReport((message) => progress.report({ message }));
+          return task(workspace, (step) => timed.report(step), abort).finally(() => {
+            timed.stop();
+            this.output.appendLine(messages.took(timed.time));
+          });
         },
       );
     } catch (error) {
@@ -274,7 +279,7 @@ export class PublishCommands
       signal,
       onLog: (text) => this.output.append(text),
       onStep: (step) => {
-        report(messages.building(step));
+        report(messages.buildingLong(step));
         this.status.publishing(target.server, step);
       },
     };

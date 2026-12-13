@@ -76,7 +76,7 @@ To start over with an empty database instead, remove the container and create a 
 | **New App** | Writes a new app with its identity, number series and VS Code settings. |
 | **Download Base** | Fetches the base application's source for the server's version, so code completion and go-to-definition know the base and your app's own fields. |
 | **Compile** (Ctrl+Shift+B) | Builds and checks the app on your computer and writes its package. Errors appear in the Problems panel. Publishes nothing. |
-| **Publish** (F5) | Compiles, publishes to the server of the selected launch configuration, shows the build log and opens the browser. |
+| **Publish** (F5) | Compiles, publishes to the server of the selected launch configuration, shows the build log and opens the browser. The server compiles itself with your app, which takes a few minutes; the notification shows the step and the time. |
 | **Publish without opening** (Ctrl+F5) | The same, without the browser. |
 | **Unpublish App** | Removes the app from the development server. |
 | **Package App** | Writes the app's `.zip`, to upload to an installation. |
