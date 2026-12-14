@@ -5,8 +5,9 @@
 - [x] Offer your own tables, as well as the base's, after `source_table:` in `custom/pages/`.
 - [x] Offer every field type in the `ge-tableext` snippets.
 - [x] Warn before a password is sent over plain `http`.
-- [ ] Debug the app's Go code from VS Code: breakpoints, stepping and variables. F5 only
-      publishes today.
+- [x] Debug the app's Go code from VS Code: breakpoints, stepping and variables.
+- [x] Load a copy of production into a local container. Not yet tried from VS Code.
+- [ ] Try `breakOnError` against a base release newer than 0.1.227.
 - [ ] Code coverage: show in the editor which lines of Go code have been executed, in the app
       and in the base application (from the downloaded base source; generated code from the
       merged copy). Needs the recording in the base application, below.

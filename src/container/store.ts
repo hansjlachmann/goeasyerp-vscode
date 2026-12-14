@@ -10,6 +10,11 @@ export interface Container {
   port: number;
   /** Whether the first user has been made. */
   userCreated: boolean;
+  /**
+   * The database holds production data that the safety step has not finished with: the server
+   * must not be started, as it would run production's jobs and send its e-mail.
+   */
+  unpreparedCopy?: boolean;
 }
 
 const PROJECT = /^goeasyerp-dev-[0-9-]+$/;
@@ -103,6 +108,7 @@ export class ContainerStore {
         version: value.version as string,
         port: value.port as number,
         userCreated: value.userCreated === true,
+        ...(value.unpreparedCopy === true ? { unpreparedCopy: true } : {}),
       };
     } catch {
       return undefined; // not a container's folder, or one that was only half written

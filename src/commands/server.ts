@@ -18,12 +18,12 @@ export function launchConfigurations(): vscode.DebugConfiguration[] {
   );
 }
 
-/** One configuration: the only one, else the one the developer picks. */
+/** One configuration: the only server's first one, else the one the developer picks. */
 export async function pickConfiguration(
   placeHolder: string,
 ): Promise<vscode.DebugConfiguration | undefined> {
   const configurations = launchConfigurations();
-  if (configurations.length <= 1) {
+  if (new Set(configurations.map((configuration) => String(configuration.server))).size <= 1) {
     return configurations[0] ?? { ...DEFAULT_CONFIGURATION };
   }
   const picked = await vscode.window.showQuickPick(

@@ -155,6 +155,46 @@ export const messages = {
     'The address starts with http and is not this computer, so others on the network can read the password. Use an https address if the server has one.',
   sendPassword: 'Send Password',
   passwordNotSent: 'The password was not sent.',
+  attaching: 'Attaching the debugger',
+  debuggerOff: (server: string) =>
+    `${server} does not run the build under a debugger, so breakpoints do nothing. Debugging needs a GoEasyERP version with it, and GOEASYERP_DEBUG not set to false.`,
+  debugOtherComputer: (server: string) =>
+    `No debugger: ${server} is another computer, and its debugger is reachable only from there.`,
+  debugNoSource: (version: string) =>
+    `No debugger: the app's go.mod or the source of base ${version} is missing. Run Download Base.`,
+  debugFailed: (port: number) => `The debugger could not attach on port ${port}.`,
+  noBreakOnError: (version: string) =>
+    `"breakOnError" needs a base newer than 0.1.227, and the server runs ${version}. Run Upgrade Local Container.`,
+  stoppedOnError: (error: string) => `Stopped on an error: ${error}`,
+  errorStops: 'The debugger stops on every error, also one the code handles itself. F5 continues.',
+  debugStops:
+    'While the debugger is stopped at a breakpoint, the whole server waits, the browser too. A debug build also runs slower.',
+  restartOffer: (server: string) =>
+    `${server} does not answer. If a debugger left it stopped at a breakpoint, restart it.`,
+  restartServer: 'Restart Server',
+  actionRestart: 'restart',
+  actionLoad: 'load the copy into',
+  pickDump: 'The dump of the production database (pg_dump -Fc)',
+  loadDump: 'Load',
+  dumpInWorkspace:
+    'The dump is in your workspace, where it could end up in a commit. It holds real data: move it out first.',
+  confirmCopy: (file: string) =>
+    `This replaces the database of the development container with ${file}. The copy holds real data.`,
+  confirmCopyDetail: (project: string) =>
+    `Everything in the database of ${project} is deleted. Never copy production's prod.env or its keys to this computer.`,
+  replaceDatabase: 'Replace Database',
+  loadingCopy: (project: string) => `Loading a production copy into ${project}`,
+  restoring: 'Restoring the database; a large one takes a while',
+  securing: 'Making the copy safe to use',
+  copyVersion: (copy: string, container: string, newer: boolean) =>
+    `The copy comes from base version ${copy}, and the container runs ${container}. For the same code as production, ${newer ? `run Upgrade Local Container to ${copy}` : `create a local container of ${copy}`} and load the dump again. Loading anyway means other code and line numbers.`,
+  loadAnyway: 'Load Anyway',
+  copyNotReady: (project: string) =>
+    `The server of ${project} is not started: its database holds the production copy as loaded. Run Load Production Copy again, or remove the container.`,
+  copyLoaded: (superUsers: number | undefined) =>
+    `The production copy is loaded. Log in with a production user that has SUPER, with its production password${superUsers === 0 ? ' (the copy has none who can log in)' : ''}, and set that user in launch.json. Other users are deactivated, jobs are On Hold, and e-mail, AI agents and API tokens are off. It holds real data: remove the container and the dump when you are done.`,
+  restarting: (project: string) => `Restarting the server of ${project}`,
+  restarted: (project: string) => `The server of ${project} is running again.`,
   compiling: 'Compiling',
   uploading: 'Publishing',
   building: (step: string) => `Building… ${step}`,

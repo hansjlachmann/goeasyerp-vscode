@@ -8,6 +8,12 @@ export interface Target {
   /** The page the browser opens; undefined: the server's start. */
   startupPageId: number | undefined;
   openBrowser: boolean;
+  /** Whether F5 builds with the debugger and attaches it. */
+  debug: boolean;
+  /** Whether the debugger also stops where an error is made; only with debug. */
+  breakOnError: boolean;
+  /** The debugger's port; undefined: the local container's. */
+  debugPort: number | undefined;
 }
 
 export const DEFAULT_CONFIGURATION = {
@@ -17,6 +23,7 @@ export const DEFAULT_CONFIGURATION = {
   server: 'http://localhost:8080',
   company: 'main',
   user: 'ADMIN',
+  debug: false,
 };
 
 /** Reads a launch configuration. Throws with a text for the user when it cannot be used. */
@@ -50,24 +57,47 @@ export function readTarget(configuration: Record<string, unknown>): Target {
   if (page !== undefined && !(Number.isInteger(page) && (page as number) > 0)) {
     throw new Error(messages.badSetting('startupPageId'));
   }
+  const debugPort = configuration.debugPort;
+  if (
+    debugPort !== undefined &&
+    !(Number.isInteger(debugPort) && (debugPort as number) > 0 && (debugPort as number) < 65536)
+  ) {
+    throw new Error(messages.badSetting('debugPort'));
+  }
+  const debug = configuration.debug ?? false;
+  if (typeof debug !== 'boolean') {
+    throw new Error(messages.badSetting('debug'));
+  }
+  const breakOnError = configuration.breakOnError ?? false;
+  if (typeof breakOnError !== 'boolean') {
+    throw new Error(messages.badSetting('breakOnError'));
+  }
   return {
     server,
     user: text('user', 'ADMIN'),
     company: text('company', 'main'),
     startupPageId: page as number | undefined,
     openBrowser: configuration.openBrowser !== false,
+    debug,
+    breakOnError: debug && breakOnError,
+    debugPort: debugPort as number | undefined,
   };
+}
+
+/** Whether the server is this computer. */
+export function isLocal(server: string): boolean {
+  const { hostname } = new URL(server);
+  return (
+    hostname === 'localhost' ||
+    hostname.endsWith('.localhost') ||
+    hostname === '[::1]' ||
+    /^127\.\d+\.\d+\.\d+$/.test(hostname)
+  );
 }
 
 /** Whether what is sent to the server can be read on the way: plain http to another computer. */
 export function isPlainRemote(server: string): boolean {
-  const { protocol, hostname } = new URL(server);
-  const local =
-    hostname === 'localhost' ||
-    hostname.endsWith('.localhost') ||
-    hostname === '[::1]' ||
-    /^127\.\d+\.\d+\.\d+$/.test(hostname);
-  return protocol === 'http:' && !local;
+  return new URL(server).protocol === 'http:' && !isLocal(server);
 }
 
 /** The address the extension calls. A local container listens on 127.0.0.1 only. */

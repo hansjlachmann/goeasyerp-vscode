@@ -43,18 +43,28 @@ export class Docker {
     command: string[],
     options: Pick<RunOptions, 'signal' | 'onOutput'> = {},
   ): Promise<void> {
+    const result = await this.composeResult(folder, project, command, options);
+    if (result.code !== 0) {
+      throw new DockerError(`docker compose ${command.join(' ')}: ${lastLine(result.stderr)}`);
+    }
+  }
+
+  /** The same, answering the exit code and the output whatever they are. */
+  composeResult(
+    folder: string,
+    project: string,
+    command: string[],
+    options: Pick<RunOptions, 'signal' | 'onOutput'> = {},
+  ): Promise<RunResult> {
     const args = ['compose', '--progress', 'plain', '-p', project];
     for (const file of COMPOSE_FILES) {
       args.push('-f', file);
     }
-    const result = await this.run('docker', [...args, ...command], {
+    return this.run('docker', [...args, ...command], {
       ...options,
       cwd: folder,
       env: composeEnvironment(process.env),
     });
-    if (result.code !== 0) {
-      throw new DockerError(`docker compose ${command.join(' ')}: ${lastLine(result.stderr)}`);
-    }
   }
 
   /** The state of every Compose project, by name. */

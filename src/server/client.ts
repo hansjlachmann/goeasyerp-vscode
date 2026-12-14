@@ -4,6 +4,8 @@ import { request as httpsRequest } from 'node:https';
 export interface ServerVersion {
   version: string;
   build: number;
+  /** Whether the running build is under the debugger. */
+  debugger?: boolean;
 }
 
 export class ServerError extends Error {
@@ -18,6 +20,7 @@ export class ServerError extends Error {
 interface Response {
   status: number;
   body: unknown;
+  raw: Buffer;
 }
 
 /** An app installed on a server, with its number series as text ("50000–50099, …"). */
@@ -87,7 +90,8 @@ export class ServerClient {
     if (status !== 200 || typeof value?.version !== 'string' || typeof value.build !== 'number') {
       throw new ServerError(`Unexpected answer to /api/version (HTTP ${status})`, status);
     }
-    return { version: value.version, build: value.build };
+    const debugged = value.debugger === true ? { debugger: true } : {};
+    return { version: value.version, build: value.build, ...debugged };
   }
 
   async createFirstUser(user: {
@@ -111,10 +115,10 @@ export class ServerClient {
   }
 
   /** Publishes an app's package on a development server. Needs a login. */
-  async publish(zip: Buffer, signal?: AbortSignal): Promise<Requested> {
+  async publish(zip: Buffer, signal?: AbortSignal, debug = false): Promise<Requested> {
     const response = await this.send(
       'POST',
-      '/api/dev/apps',
+      `/api/dev/apps?debug=${debug}`,
       { type: 'application/zip', data: zip },
       signal,
       PUBLISH_TIMEOUT,
@@ -127,8 +131,8 @@ export class ServerClient {
     return this.data(response) as Requested;
   }
 
-  async unpublish(appId: string, signal?: AbortSignal): Promise<Requested> {
-    const path = `/api/dev/apps/${encodeURIComponent(appId)}`;
+  async unpublish(appId: string, signal?: AbortSignal, debug = false): Promise<Requested> {
+    const path = `/api/dev/apps/${encodeURIComponent(appId)}?debug=${debug}`;
     return this.data(
       await this.send('DELETE', path, undefined, signal, PUBLISH_TIMEOUT),
     ) as Requested;
@@ -138,6 +142,22 @@ export class ServerClient {
   async build(no: number, from: number, signal?: AbortSignal): Promise<Build> {
     const path = `/api/dev/builds/${no}?from=${from}`;
     return this.data(await this.send('GET', path, undefined, signal)) as Build;
+  }
+
+  /**
+   * A .zip of the source only a debug build has, by module path. Needs a login. Answers
+   * undefined for a build that is not a debug build.
+   */
+  async buildSource(no: number, signal?: AbortSignal): Promise<Buffer | undefined> {
+    const path = `/api/dev/builds/${no}/source`;
+    const response = await this.send('GET', path, undefined, signal, PUBLISH_TIMEOUT);
+    if (response.status === 404) {
+      return undefined;
+    }
+    if (response.status !== 200) {
+      this.data(response); // throws the server's error
+    }
+    return response.raw;
   }
 
   /** Sends a JSON request and returns the answer's data; throws the server's error. */
@@ -185,8 +205,9 @@ export class ServerClient {
             const cookies = response.headers['set-cookie'] ?? [];
             const session = cookies.find((cookie) => cookie.startsWith(`${SESSION_COOKIE}=`));
             this.session = session?.split(';')[0] ?? this.session;
-            const text = Buffer.concat(chunks).toString('utf8');
-            resolve({ status: response.statusCode ?? 0, body: parseJson(text) });
+            const raw = Buffer.concat(chunks);
+            const body = parseJson(raw.toString('utf8'));
+            resolve({ status: response.statusCode ?? 0, body, raw });
           });
         },
       );

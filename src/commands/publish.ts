@@ -11,6 +11,7 @@ import { passwordKey } from '../password';
 import { publishPackage, unpublishApp, type FollowOptions } from '../publish/build';
 import {
   DEFAULT_CONFIGURATION,
+  isLocal,
   isPlainRemote,
   readTarget,
   requestAddress,
@@ -23,6 +24,7 @@ import { AuditRefused, ServerClient } from '../server/client';
 import { compareVersions, isVersion, MIN_BASE_VERSION } from '../version';
 import type { BaseCommands } from './base';
 import type { CompileCommands } from './compile';
+import type { AppDebugger } from './debugger';
 import { pickConfiguration, type ServerStatus } from './server';
 
 const TYPE = 'goeasyerp';
@@ -40,6 +42,8 @@ export class PublishCommands
   private busy = false;
   /** Servers the developer chose to send a password to over plain http. */
   private readonly allowed = new Set<string>();
+  /** What the last publish to a server built: unpublishing keeps it. */
+  private readonly debugged = new Map<string, boolean>();
 
   constructor(
     private readonly base: BaseCommands,
@@ -47,6 +51,7 @@ export class PublishCommands
     private readonly secrets: vscode.SecretStorage,
     private readonly output: vscode.OutputChannel,
     private readonly status: ServerStatus,
+    private readonly debug: AppDebugger,
   ) {}
 
   register(): vscode.Disposable[] {
@@ -100,6 +105,7 @@ export class PublishCommands
     await this.run(signal, async (workspace, report, abort) => {
       const target = readTarget(configuration);
       this.status.publishing(target.server);
+      await this.debug.detach(target.server);
       await vscode.workspace.saveAll(false);
       this.output.clear();
       this.output.show(true);
@@ -121,11 +127,15 @@ export class PublishCommands
         throw new Error(messages.compileFailed);
       }
 
+      // Ctrl+F5 never debugs.
+      const debug = mayOpen && target.debug;
+      this.debugged.set(target.server, debug);
       report(messages.uploading);
       const zip = await readFile(result.package);
       let build: number;
       try {
-        build = await publishPackage(session, client, zip, this.follow(target, report, abort));
+        const options = { ...this.follow(target, report, abort), debug };
+        build = await publishPackage(session, client, zip, options);
       } catch (error) {
         if (error instanceof AuditRefused) {
           this.showFindings(workspace, error);
@@ -135,6 +145,23 @@ export class PublishCommands
 
       const published = messages.published(build, target.server);
       this.output.appendLine(published);
+      // Attached first, so that the start page stops too.
+      if (debug) {
+        report(messages.attaching);
+        try {
+          await this.debug.attach(configuration, {
+            workspace,
+            target,
+            client,
+            session,
+            signal: abort,
+          });
+        } catch (error) {
+          abort.throwIfAborted();
+          this.output.appendLine(reason(error));
+          this.showError(reason(error));
+        }
+      }
       if (mayOpen && target.openBrowser) {
         await vscode.env.openExternal(vscode.Uri.parse(startPage(target)));
       } else {
@@ -173,12 +200,11 @@ export class PublishCommands
       report(messages.connecting(target.server));
       const { client, session } = await this.connect(target, abort);
       this.status.publishing(target.server);
-      const build = await unpublishApp(
-        session,
-        client,
-        application.id,
-        this.follow(target, report, abort),
-      );
+      await this.debug.detach(target.server);
+      const build = await unpublishApp(session, client, application.id, {
+        ...this.follow(target, report, abort),
+        debug: this.debugged.get(target.server) ?? target.debug,
+      });
       const done = messages.unpublished(name, build);
       this.output.appendLine(done);
       this.showInfo(done, startPage(target));
@@ -246,6 +272,8 @@ export class PublishCommands
       ({ version } = await client.version(signal));
     } catch {
       signal.throwIfAborted();
+      // A debugger that went away may have left the server stopped at a breakpoint.
+      void this.offerRestart(target.server);
       throw new Error(messages.serverUnreachable(target.server));
     }
     if (!isVersion(version) || compareVersions(version, MIN_BASE_VERSION) < 0) {
@@ -263,6 +291,19 @@ export class PublishCommands
     });
     await session.login();
     return { client, session, version };
+  }
+
+  private async offerRestart(server: string): Promise<void> {
+    if (!isLocal(server)) {
+      return;
+    }
+    const choice = await vscode.window.showWarningMessage(
+      messages.restartOffer(server),
+      messages.restartServer,
+    );
+    if (choice) {
+      await vscode.commands.executeCommand('goeasyerp.restartServer');
+    }
   }
 
   /** Asks once before a password goes unencrypted to another computer. */

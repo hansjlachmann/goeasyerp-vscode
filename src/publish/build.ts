@@ -13,6 +13,8 @@ export interface FollowOptions {
   interval?: number;
   /** How long the server may be unreachable. */
   patience?: number;
+  /** Whether the server is asked for a build with the debugger. */
+  debug?: boolean;
 }
 
 const INTERVAL = 1500;
@@ -101,7 +103,7 @@ export async function publishPackage(
   options: FollowOptions,
 ): Promise<number> {
   const { build_no } = await withEndpoint(() =>
-    session.request((c) => c.publish(zip, options.signal)),
+    session.request((c) => c.publish(zip, options.signal, options.debug)),
   );
   await followBuild(session, client, build_no, options);
   return build_no;
@@ -115,7 +117,7 @@ export async function unpublishApp(
   options: FollowOptions,
 ): Promise<number> {
   const { build_no } = await withEndpoint(() =>
-    session.request((c) => c.unpublish(appId, options.signal)),
+    session.request((c) => c.unpublish(appId, options.signal, options.debug)),
   );
   await followBuild(session, client, build_no, options);
   return build_no;

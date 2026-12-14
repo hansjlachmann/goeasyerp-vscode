@@ -85,6 +85,16 @@
         "category": "GoEasyERP"
       },
       {
+        "command": "goeasyerp.restartServer",
+        "title": "%command.restartServer%",
+        "category": "GoEasyERP"
+      },
+      {
+        "command": "goeasyerp.loadProductionCopy",
+        "title": "%command.loadProductionCopy%",
+        "category": "GoEasyERP"
+      },
+      {
         "command": "goeasyerp.upgradeContainer",
         "title": "%command.upgradeContainer%",
         "category": "GoEasyERP"
@@ -145,6 +155,13 @@
         "category": "GoEasyERP"
       }
     ],
+    "keybindings": [
+      {
+        "command": "goeasyerp.publishAgain",
+        "key": "f5",
+        "when": "goeasyerp.debugging && debugState == 'running'"
+      }
+    ],
     "taskDefinitions": [
       {
         "type": "goeasyerp",
@@ -199,6 +216,12 @@
                 "default": true,
                 "description": "%launch.openBrowser%"
               },
+              "debugPort": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 65535,
+                "description": "%launch.debugPort%"
+              },
               "schemaUpdateMode": {
                 "type": "string",
                 "enum": [
@@ -207,6 +230,16 @@
                 ],
                 "default": "synchronize",
                 "description": "%launch.schemaUpdateMode%"
+              },
+              "debug": {
+                "type": "boolean",
+                "default": false,
+                "description": "%launch.debug%"
+              },
+              "breakOnError": {
+                "type": "boolean",
+                "default": false,
+                "description": "%launch.breakOnError%"
               }
             }
           }
@@ -221,7 +254,21 @@
             "user": "ADMIN",
             "startupPageId": 22,
             "openBrowser": true,
-            "schemaUpdateMode": "synchronize"
+            "schemaUpdateMode": "synchronize",
+            "debug": false
+          },
+          {
+            "type": "goeasyerp",
+            "request": "launch",
+            "name": "Local container (DEBUG)",
+            "server": "http://localhost:8080",
+            "company": "main",
+            "user": "ADMIN",
+            "startupPageId": 22,
+            "openBrowser": true,
+            "schemaUpdateMode": "synchronize",
+            "debug": true,
+            "breakOnError": true
           }
         ],
         "configurationSnippets": [
@@ -237,7 +284,8 @@
               "user": "ADMIN",
               "startupPageId": 22,
               "openBrowser": true,
-              "schemaUpdateMode": "synchronize"
+              "schemaUpdateMode": "synchronize",
+              "debug": false
             }
           }
         ]

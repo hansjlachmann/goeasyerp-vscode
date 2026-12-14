@@ -164,6 +164,33 @@ describe('containers', () => {
     }
   });
 
+  it('gives each container its own debugger port', async () => {
+    const server = createHttpServer((_request, response) => {
+      response.writeHead(200).end('{"version":"0.1.194","build":0}');
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const manager = new ContainerManager(store, new Docker(() => Promise.resolve(ok)), () =>
+      Promise.resolve(''),
+    );
+    try {
+      const { port } = server.address() as AddressInfo;
+      const first = await manager.prepare('0.1.194', port);
+      const second = await manager.prepare('0.1.194', port);
+      expect(await manager.debugPort(first)).toBeUndefined();
+
+      await manager.start(first);
+      const given = await manager.debugPort(first);
+      await manager.start(first);
+      await manager.start(second);
+
+      expect(given).toBeGreaterThanOrEqual(2345);
+      expect(await manager.debugPort(first)).toBe(given);
+      expect(await manager.debugPort(second)).toBeGreaterThan(given!);
+    } finally {
+      server.close();
+    }
+  });
+
   describe('upgraded', () => {
     let server: ReturnType<typeof createHttpServer>;
     let port: number;
@@ -199,7 +226,10 @@ describe('containers', () => {
 
       expect(upgraded).toEqual({ ...container, version: '0.1.200', userCreated: true });
       expect(await store.list()).toEqual([upgraded]);
-      expect(await read(container, '.env')).toBe(env);
+      // the secrets stay; only the debugger gets its port
+      const after = await read(container, '.env');
+      expect(after.startsWith(env)).toBe(true);
+      expect(after.slice(env.length)).toMatch(/^GOEASYERP_DEBUG_PORT=\d+\n$/);
       expect(await read(container, 'docker-compose.local.yml')).toContain('new https://');
       expect(await read(container, 'docker-compose.local.yml')).toContain('/v0.1.200/');
       expect(await read(container, 'docker-compose.local.yml.bak')).toContain('old https://');

@@ -30,6 +30,8 @@ describe('a launch configuration', () => {
     expect(bad({ server: 'http://name:secret@host' })).toThrow('server');
     expect(bad({ schemaUpdateMode: 'recreate' })).toThrow('not available yet');
     expect(bad({ startupPageId: '22' })).toThrow('startupPageId');
+    expect(bad({ debugPort: 70000 })).toThrow('debugPort');
+    expect(bad({ debug: 'yes' })).toThrow('debug');
   });
 
   it('calls a local container on 127.0.0.1', () => {
@@ -124,7 +126,7 @@ describe('a publish', () => {
 
   it('shows the log, rides out a restart and waits until the build is live', async () => {
     const { client, session } = await start({
-      'POST /api/dev/apps': [requested],
+      'POST /api/dev/apps?debug=false': [requested],
       'GET /api/dev/builds/7?from=0': [
         building({ log: '2026/01/01 == Copying\n== Comp', log_size: 10 }),
       ],
@@ -146,18 +148,18 @@ describe('a publish', () => {
 
   it('logs in again when the session has ended', async () => {
     const { client, session, requests } = await start({
-      'POST /api/dev/apps': [refused, requested],
+      'POST /api/dev/apps?debug=false': [refused, requested],
       'GET /api/dev/builds/7?from=0': [building({ status: 'Succeeded', done: true })],
       'GET /api/version': [[200, { version: '0.1.197', build: 7 }]],
     });
     await publishPackage(session, client, Buffer.from('zip'), options());
     expect(requests.filter((r) => r === 'POST /api/auth/login')).toHaveLength(1);
-    expect(requests.filter((r) => r === 'POST /api/dev/apps')).toHaveLength(2);
+    expect(requests.filter((r) => r === 'POST /api/dev/apps?debug=false')).toHaveLength(2);
   });
 
   it("reports a failed build with the server's reason", async () => {
     const { client, session } = await start({
-      'POST /api/dev/apps': [requested],
+      'POST /api/dev/apps?debug=false': [requested],
       'GET /api/dev/builds/7?from=0': [
         building({ status: 'Failed', done: true, error_message: 'compile error' }),
       ],
@@ -170,7 +172,7 @@ describe('a publish', () => {
   it("gives the audit's findings", async () => {
     const finding = { rule: 'import', file: 'a.go', line: 3, key: 'os', detail: 'no' };
     const { client, session } = await start({
-      'POST /api/dev/apps': [
+      'POST /api/dev/apps?debug=false': [
         [422, { success: false, error: 'refused', data: { findings: [finding] } }],
       ],
     });
@@ -186,12 +188,12 @@ describe('a publish', () => {
     await expect(unpublishApp(session, client, 'id', options())).rejects.toThrow(
       'not a development server',
     );
-    expect(requests).toEqual(['DELETE /api/dev/apps/id']);
+    expect(requests).toEqual(['DELETE /api/dev/apps/id?debug=false']);
   });
 
   it('gives up on a server that stays unreachable', async () => {
     const { client, session } = await start({
-      'POST /api/dev/apps': [requested],
+      'POST /api/dev/apps?debug=false': [requested],
       'GET /api/dev/builds/7?from=0': [[502, 'Bad Gateway']],
     });
     await expect(
@@ -201,7 +203,7 @@ describe('a publish', () => {
 
   it('stops waiting when cancelled', async () => {
     const { client, session } = await start({
-      'POST /api/dev/apps': [requested],
+      'POST /api/dev/apps?debug=false': [requested],
       'GET /api/dev/builds/7?from=0': [building({})],
     });
     const abort = new AbortController();

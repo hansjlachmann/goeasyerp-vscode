@@ -25,5 +25,10 @@
   "debugger.snippet": "Publish the app to a GoEasyERP development server.",
   "command.nextObjectNo": "Next Free Object No.",
   "command.nextFieldNo": "Next Free Field No.",
-  "command.openBrowser": "Open in Browser"
+  "command.openBrowser": "Open in Browser",
+  "command.restartServer": "Restart Server",
+  "launch.debugPort": "The port of the server's debugger. Left out: the local container's, else 2345.",
+  "command.loadProductionCopy": "Load Production Copy",
+  "launch.debug": "Whether F5 builds with the debugger and attaches it. Ctrl+F5 never does.",
+  "launch.breakOnError": "With \"debug\": whether the debugger also stops where an error is made."
 }

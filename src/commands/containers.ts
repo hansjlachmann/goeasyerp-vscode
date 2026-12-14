@@ -1,4 +1,7 @@
+import { userInfo } from 'node:os';
+import { basename } from 'node:path';
 import * as vscode from 'vscode';
+import { copyVersion, type CopyResult } from '../container/copy';
 import type { Docker } from '../container/docker';
 import { ContainerManager, FIRST_USER, type Progress } from '../container/manager';
 import { findFreePort, isPortFree } from '../container/ports';
@@ -34,6 +37,8 @@ export class ContainerCommands {
       command('goeasyerp.createContainer', () => this.create()),
       command('goeasyerp.startContainer', () => this.start()),
       command('goeasyerp.stopContainer', () => this.stop()),
+      command('goeasyerp.loadProductionCopy', () => this.loadCopy()),
+      command('goeasyerp.restartServer', () => this.restart()),
       command('goeasyerp.upgradeContainer', () => this.upgrade()),
       command('goeasyerp.removeContainer', () => this.remove()),
     ];
@@ -145,6 +150,91 @@ export class ContainerCommands {
       this.manager.stop(container, progress),
     );
     this.showInfo(messages.stopped(container.project));
+  }
+
+  private async loadCopy(): Promise<void> {
+    const dump = (
+      await vscode.window.showOpenDialog({
+        canSelectMany: false,
+        title: messages.pickDump,
+        openLabel: messages.loadDump,
+      })
+    )?.[0];
+    if (!dump) {
+      return;
+    }
+    // real data: a dump in the workspace could end up in a commit
+    if (vscode.workspace.getWorkspaceFolder(dump)) {
+      this.showError(messages.dumpInWorkspace);
+      return;
+    }
+    const container = await this.pickContainer(messages.actionLoad);
+    if (!container) {
+      return;
+    }
+    const file = basename(dump.fsPath);
+    const choice = await vscode.window.showWarningMessage(
+      messages.confirmCopy(file),
+      { modal: true, detail: messages.confirmCopyDetail(container.project) },
+      messages.replaceDatabase,
+    );
+    if (choice !== messages.replaceDatabase) {
+      return;
+    }
+    const prepare = async (allowMismatch: boolean, load: boolean) => {
+      let result: CopyResult | undefined;
+      await this.withProgress(messages.loadingCopy(container.project), async (report, progress) => {
+        if (load) {
+          report(messages.restoring);
+          await this.manager.loadCopy(container, dump.fsPath, progress);
+        }
+        report(messages.securing);
+        const options = { file, user: userName(), allowMismatch };
+        result = await this.manager.prepareCopy(
+          { ...container, unpreparedCopy: true },
+          options,
+          progress,
+        );
+      });
+      return result!;
+    };
+
+    let result = await prepare(false, true);
+    const version = copyVersion(result.error);
+    if (!result.ok && version) {
+      this.output.appendLine(result.error!);
+      const newer = compareVersions(version, container.version) > 0;
+      const answer = await vscode.window.showWarningMessage(
+        messages.copyVersion(version, container.version, newer),
+        { modal: true },
+        messages.loadAnyway,
+      );
+      if (answer !== messages.loadAnyway) {
+        this.showError(messages.copyNotReady(container.project));
+        return;
+      }
+      result = await prepare(true, false);
+    }
+    if (!result.ok) {
+      this.showError(
+        `${messages.failed(result.error ?? '')} ${messages.copyNotReady(container.project)}`,
+      );
+      return;
+    }
+    // the copy has production's passwords, not the container's
+    await this.secrets.delete(passwordKey(serverUrl(container.port), FIRST_USER));
+    this.showInfo(messages.copyLoaded(result.summary?.super_users));
+  }
+
+  private async restart(): Promise<void> {
+    const container = await this.pickContainer(messages.actionRestart);
+    if (!container) {
+      return;
+    }
+    await this.withProgress(messages.restarting(container.project), (_report, progress) =>
+      this.manager.restartServer(container, progress),
+    );
+    this.showInfo(messages.restarted(container.project));
   }
 
   private async upgrade(): Promise<void> {
@@ -383,6 +473,14 @@ export class ContainerCommands {
         this.output.show();
       }
     });
+  }
+}
+
+function userName(): string {
+  try {
+    return userInfo().username;
+  } catch {
+    return 'developer';
   }
 }
 

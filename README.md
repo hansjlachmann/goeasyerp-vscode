@@ -78,7 +78,9 @@ To start over with an empty database instead, remove the container and create a 
 | **Download Base** | Fetches the base application's source for the server's version, so code completion and go-to-definition know the base and your app's own fields. |
 | **Compile** (Ctrl+Shift+B) | Builds and checks the app on your computer and writes its package. Errors appear in the Problems panel. Publishes nothing. |
 | **Publish** (F5) | Compiles, publishes to the server of the selected launch configuration, shows the build log and opens the browser. The server compiles itself with your app, which takes a few minutes; the notification shows the step and the time. |
-| **Publish without opening** (Ctrl+F5) | The same, without the browser. |
+| **Publish without opening** (Ctrl+F5) | The same, without the browser and the debugger. |
+| **Restart Server** | Restarts the server of a local container. |
+| **Load Production Copy** | Replaces a local container's database with a production dump, made safe. |
 | **Unpublish App** | Removes the app from the development server. |
 | **Package App** | Writes the app's `.zip`, to upload to an installation. |
 | **Update Translations** | Creates the translation files and adds the texts they miss. |
@@ -88,6 +90,39 @@ To start over with an empty database instead, remove the container and create a 
 
 All commands start with **GoEasyERP:** in the Command Palette. The status bar shows the server of
 the selected launch configuration and its state.
+
+## Debugging
+
+With `"debug": true` in its launch configuration, **F5** publishes the app and then attaches
+VS Code's Go debugger to the server. Set breakpoints in your app's files or in the base
+application's, and step from one into the other. A new app has a configuration for each:
+**Local container** and **Local container (DEBUG)**. Pick one under **Run and Debug**.
+**Ctrl+F5** never debugs.
+
+- While the debugger is stopped at a breakpoint, the whole server waits, the browser too.
+- A debug build runs slower than a production build.
+- While the program runs, **F5** publishes again. **Shift+F5** detaches.
+- If the server stops answering after VS Code was closed at a breakpoint, run
+  **GoEasyERP: Restart Server**.
+
+With `"breakOnError": true` the debugger also stops where an error is made, shows that line and
+says the error in the status bar; **F5** continues. It stops on errors the code handles itself
+too. The two function breakpoints under **Breakpoints** are how it works. This needs a
+GoEasyERP version newer than 0.1.227.
+
+Debugging needs a server on this computer and a GoEasyERP version newer than 0.1.225. To turn it
+off for a container, put `GOEASYERP_DEBUG=false` in the container's `.env` file.
+
+## A copy of production
+
+**GoEasyERP: Load Production Copy** loads a dump of a production database (`pg_dump -Fc`) into a
+running local container, to look into a problem with real data. It replaces that container's
+database. Before the server starts, jobs are put On Hold, users without SUPER are deactivated,
+API tokens are revoked, and e-mail and AI agents are switched off.
+
+The copy holds real data: keep the dump outside your app's folder, never copy production's
+`prod.env` or its keys, and remove the container and the dump when you are done. Needs
+GoEasyERP 0.1.225 or newer.
 
 ## Snippets
 
@@ -168,7 +203,8 @@ warns about it under **View > Problems**: a file in `tables/`, `pages/` or `menu
       "user": "ADMIN",
       "startupPageId": 22,
       "openBrowser": true,
-      "schemaUpdateMode": "synchronize"
+      "schemaUpdateMode": "synchronize",
+      "debug": false
     }
   ]
 }
@@ -179,6 +215,9 @@ warns about it under **View > Problems**: a file in `tables/`, `pages/` or `menu
 | `server` | The address of the development server. |
 | `company` | The company to log in to. |
 | `user` | The user who publishes. The user needs the SUPER role. |
+| `debug` | Whether F5 builds with the debugger and attaches it. Default: `false`. |
+| `breakOnError` | With `debug`: also stop where an error is made. Default: `false`. |
+| `debugPort` | The port of the server's debugger. Left out: the local container's, else 2345. |
 | `startupPageId` | The page the browser opens. |
 | `openBrowser` | Whether F5 opens the browser. |
 | `schemaUpdateMode` | `synchronize` adds new tables and fields. `recreate` is not available yet. |

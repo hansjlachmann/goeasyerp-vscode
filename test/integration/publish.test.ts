@@ -22,6 +22,10 @@ import { publishPackage, unpublishApp } from '../../src/publish/build';
 import { Session } from '../../src/publish/session';
 import { run } from '../../src/runner';
 import { AuditRefused, ServerClient } from '../../src/server/client';
+import { attachConfiguration, modulePath, unpackBuildSource } from '../../src/debug/attach';
+import { ERROR_FUNCTIONS, hasErrorFunctions } from '../../src/debug/errors';
+import { compareVersions } from '../../src/version';
+import { Dap } from './dap';
 import { TESTED_BASE_VERSION } from './version';
 
 const version = process.env.BASE_VERSION ?? TESTED_BASE_VERSION;
@@ -99,6 +103,70 @@ describe(`publishing to a development container of base ${version}`, () => {
     expect(steps.length).toBeGreaterThan(2);
   });
 
+  it('attaches the debugger and stops at a breakpoint in the base', async () => {
+    // Up to 0.1.226 the server ignores the switch: every development build is a debug build.
+    if (compareVersions(version, '0.1.226') > 0) {
+      const plain = await publishPackage(session, client, await compiled(), follow);
+      expect((await client.version()).debugger).toBeUndefined();
+      expect(await session.request((c) => c.buildSource(plain))).toBeUndefined();
+      await publishPackage(session, client, await compiled(), { ...follow, debug: true });
+    }
+    const running = await client.version();
+    expect(running.debugger).toBe(true);
+    const zip = await session.request((c) => c.buildSource(running.build));
+    const buildSource = await unpackBuildSource(join(temporary, 'debug'), running.build, zip!);
+    const base = (await workspace.source())!;
+    const port = (await manager.debugPort(container))!;
+    const configuration = attachConfiguration({
+      port,
+      app: { folder: app, module: modulePath(await readFile(join(app, 'go.mod'), 'utf8'))! },
+      buildSource,
+      work: workspace.work,
+      base,
+    });
+
+    const server = join(workspace.work, 'backend/api/server.go');
+    const handler = (await readFile(server, 'utf8')).split('\n');
+    const inHandler = handler.findIndex((line) => line.includes('s.app.Get("/api/version"')) + 2;
+    const code = (await readFile(join(app, 'loyalty.go'), 'utf8')).split('\n');
+    const inApp = code.findIndex((line) => line.includes('+= pointsPerInvoice')) + 1;
+
+    const dap = await Dap.open(port);
+    try {
+      await dap.request('initialize', { adapterID: 'go' });
+      await dap.request('attach', configuration);
+      const set = async (path: string, line: number) => {
+        const answer = await dap.request('setBreakpoints', {
+          source: { path },
+          breakpoints: [{ line }],
+        });
+        return (answer.body!.breakpoints as { verified: boolean }[])[0];
+      };
+      expect(await set(join(app, 'loyalty.go'), inApp)).toMatchObject({ verified: true });
+      expect(await set(server, inHandler)).toMatchObject({ verified: true });
+      if (hasErrorFunctions(version)) {
+        const hooks = await dap.request('setFunctionBreakpoints', {
+          breakpoints: ERROR_FUNCTIONS.map((name) => ({ name })),
+        });
+        expect(hooks.body!.breakpoints).toMatchObject([{ verified: true }, { verified: true }]);
+      }
+      await dap.request('configurationDone');
+
+      const answer = client.version();
+      const stopped = await dap.next((m) => m.event === 'stopped');
+      const threadId = stopped.body!.threadId as number;
+      const stack = await dap.request('stackTrace', { threadId, levels: 1 });
+      expect(stack.body!.stackFrames).toMatchObject([{ source: { path: server } }]);
+      await dap.request('setBreakpoints', { source: { path: server }, breakpoints: [] });
+      await dap.request('continue', { threadId });
+      await answer;
+      await dap.request('disconnect', { terminateDebuggee: false });
+    } finally {
+      dap.close();
+    }
+    expect((await client.version()).build).toBe(running.build);
+  });
+
   it('publishes a change of the code', async () => {
     const file = join(app, 'loyalty.go');
     const code = await readFile(file, 'utf8');
@@ -128,5 +196,29 @@ describe(`publishing to a development container of base ${version}`, () => {
   it('unpublishes it', async () => {
     const build = await unpublishApp(session, client, APP_ID, follow);
     expect((await client.version()).build).toBe(build);
+  });
+
+  // Its own database is the dump: the steps and the answers are the same for production's.
+  it('loads a copy of a database, made safe', async () => {
+    const dump = join(temporary, 'copy.dump');
+    const folder = manager.store.folder(container.project);
+    const docker = new Docker(run);
+    const inside = '/tmp/test.dump';
+    await docker.compose(folder, container.project, [
+      ...['exec', '-T', 'db', 'pg_dump', '-Fc', '-U', 'openerp', '-f', inside, 'openerp'],
+    ]);
+    await docker.compose(folder, container.project, ['cp', `db:${inside}`, dump]);
+
+    await manager.loadCopy(container, dump);
+    const result = await manager.prepareCopy(
+      { ...container, unpreparedCopy: true },
+      { file: 'copy.dump', user: 'tests' },
+    );
+
+    expect(result, result.error).toMatchObject({ ok: true, summary: { source_version: version } });
+    expect(result.summary!.super_users).toBeGreaterThan(0);
+    client = new ServerClient(`http://127.0.0.1:${container.port}`);
+    await client.login(FIRST_USER, password, 'main');
+    expect((await manager.store.list())[0]?.unpreparedCopy).toBeUndefined();
   });
 });
