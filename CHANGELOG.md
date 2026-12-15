@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.13](https://github.com/hansjlachmann/goeasyerp-vscode/compare/goeasyerp-v0.1.12...goeasyerp-v0.1.13) (2026-12-14)
+
+
+### Features
+
+* debug the app and the base with breakpoints ([1ccbda0](https://github.com/hansjlachmann/goeasyerp-vscode/commit/1ccbda09edeeb8d4569b4577580bc149ed432516))
+* load a copy of production into a local container ([1ccbda0](https://github.com/hansjlachmann/goeasyerp-vscode/commit/1ccbda09edeeb8d4569b4577580bc149ed432516))
+
 ## [0.1.12](https://github.com/hansjlachmann/goeasyerp-vscode/compare/goeasyerp-v0.1.11...goeasyerp-v0.1.12) (2026-12-13)
 
 
