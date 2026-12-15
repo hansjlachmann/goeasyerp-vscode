@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.14](https://github.com/hansjlachmann/goeasyerp-vscode/compare/goeasyerp-v0.1.13...goeasyerp-v0.1.14) (2026-12-15)
+
+
+### CI/CD
+
+* test against base 0.1.229 ([b7c22e6](https://github.com/hansjlachmann/goeasyerp-vscode/commit/b7c22e69074ba76040b5cb1a690e400a21241a57))
+
 ## [0.1.13](https://github.com/hansjlachmann/goeasyerp-vscode/compare/goeasyerp-v0.1.12...goeasyerp-v0.1.13) (2026-12-14)
 
 
