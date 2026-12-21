@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import * as vscode from 'vscode';
 import { appDirectory, pathInApp, type App } from '../app/application';
 import {
+  appCode,
   nextFree,
   readIdentity,
   unpairedReports,
@@ -13,7 +14,17 @@ import {
 } from '../app/numbers';
 import type { BaseWorkspace } from '../base/workspace';
 import { messages } from '../messages';
-import { missingImports, snippetsFor, type Context } from '../snippets/snippets';
+import { GTABLES, missingImports, snippetsFor, type Context } from '../snippets/snippets';
+import {
+  generatedAt,
+  readLogicTables,
+  registeredIn,
+  registerPlace,
+  tableLogicSnippet,
+  type LogicTable,
+} from '../snippets/tablelogic';
+
+const LOGIC_START = 'ge-t';
 import { acceptsNames } from '../version';
 import type { BaseCommands } from './base';
 
@@ -25,6 +36,8 @@ export const readOpen: ReadText = async (path) => {
 
 /** Snippets filled with the app's prefix and numbers, and the next free numbers. */
 export class EditingCommands implements vscode.CompletionItemProvider {
+  private logic: { key: string; tables: LogicTable[] } | undefined;
+
   constructor(private readonly base: BaseCommands) {}
 
   register(): vscode.Disposable[] {
@@ -44,23 +57,24 @@ export class EditingCommands implements vscode.CompletionItemProvider {
   async provideCompletionItems(
     document: vscode.TextDocument,
     position: vscode.Position,
-  ): Promise<vscode.CompletionItem[]> {
+  ): Promise<vscode.CompletionList> {
+    const none = new vscode.CompletionList([]);
     const workspace = await this.base.open();
     const app = workspace?.app;
     if (!workspace || !app) {
-      return [];
+      return none;
     }
     const path = this.pathInApp(app, document);
     const snippets = snippetsFor(path, await workspace.lastVersion());
     if (snippets.length === 0) {
-      return [];
+      return none;
     }
     const context = await this.context(workspace, path).catch(() => undefined);
     if (!context) {
-      return []; // application.yaml cannot be read at the moment
+      return none; // application.yaml cannot be read at the moment
     }
     const range = document.getWordRangeAtPosition(position, /[\w-]+/);
-    return snippets.map((snippet) => {
+    const items = snippets.map((snippet) => {
       const item = new vscode.CompletionItem(snippet.name, vscode.CompletionItemKind.Snippet);
       const body = snippet.body(context);
       item.insertText = new vscode.SnippetString(body);
@@ -73,6 +87,70 @@ export class EditingCommands implements vscode.CompletionItemProvider {
       }
       return item;
     });
+    if (!path.endsWith('.go')) {
+      return new vscode.CompletionList(items);
+    }
+    // A snippet for each table, offered once "ge-t" is typed: until then the list is asked again.
+    const typed = range ? document.getText(range) : '';
+    if (!LOGIC_START.startsWith(typed.slice(0, LOGIC_START.length))) {
+      return new vscode.CompletionList(items);
+    }
+    if (typed.length < LOGIC_START.length) {
+      return new vscode.CompletionList(items, true);
+    }
+    const logic = await this.tableLogic(workspace, document, context.prefix, range).catch(() => []);
+    return new vscode.CompletionList([...items, ...logic]);
+  }
+
+  /** ge-tablelogic-<Table> for each table the app may add logic to and has none for yet. */
+  private async tableLogic(
+    workspace: BaseWorkspace,
+    document: vscode.TextDocument,
+    prefix: string,
+    range: vscode.Range | undefined,
+  ): Promise<vscode.CompletionItem[]> {
+    const tables = await this.logicTables(workspace);
+    const registered = new Set(registeredIn(await appCode(appDirectory(workspace.app), readOpen)));
+    const source = document.getText();
+    const imports = missingImports(source, [GTABLES]);
+    return tables
+      .filter((table) => !registered.has(table.type))
+      .map((table) => {
+        const snippet = tableLogicSnippet(table, prefix);
+        const item = new vscode.CompletionItem(snippet.name, vscode.CompletionItemKind.Snippet);
+        item.detail = messages.tableLogic(table.name);
+        item.range = range;
+        const edits: vscode.TextEdit[] = [];
+        if (imports) {
+          edits.push(vscode.TextEdit.insert(new vscode.Position(imports.line, 0), imports.text));
+        }
+        const line = registerPlace(source, snippet.register);
+        let body = snippet.body;
+        if (line === undefined) {
+          body = `// Register it in Register: ${snippet.register}\n${body}`;
+        } else {
+          edits.push(
+            vscode.TextEdit.insert(new vscode.Position(line, 0), `\t${snippet.register}\n`),
+          );
+        }
+        item.insertText = new vscode.SnippetString(body);
+        item.additionalTextEdits = edits;
+        return item;
+      });
+  }
+
+  /** The tables, read again when the work copy's table code was generated again. */
+  private async logicTables(workspace: BaseWorkspace): Promise<LogicTable[]> {
+    const at = await generatedAt(workspace.work);
+    const source = await workspace.source();
+    if (at === undefined || !source) {
+      return [];
+    }
+    const key = `${workspace.work}:${at}`;
+    if (this.logic?.key !== key) {
+      this.logic = { key, tables: await readLogicTables(workspace.work, source) };
+    }
+    return this.logic.tables;
   }
 
   private pathInApp(app: App, document: vscode.TextDocument): string {

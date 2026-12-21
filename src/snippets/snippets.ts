@@ -40,12 +40,30 @@ export interface Snippet {
 
 const BASE = 'github.com/hansjlachmann/goeasyerp/backend';
 const TABLES = `gtables "${BASE}/generated/tables"`;
+/** The import of the records, as the snippets write it. */
+export const GTABLES = TABLES;
 const RESULT = `fcodeunits "${BASE}/foundation/codeunits"`;
 const FUNCTIONS = `"${BASE}/foundation/functions"`;
 const SALES = `"${BASE}/business-logic/salesposting"`;
 const REPORTS = `"${BASE}/business-logic/reports"`;
 const PAGES = `"${BASE}/business-logic/pages"`;
 const ROUTINES = `"${BASE}/business-logic/codeunits"`;
+
+/** The base's packages an app uses, under the names the base's own examples give them. */
+export const PACKAGES = [
+  TABLES,
+  RESULT,
+  FUNCTIONS,
+  REPORTS,
+  ROUTINES,
+  PAGES,
+  SALES,
+  `"${BASE}/business-logic/purchposting"`,
+  `"${BASE}/foundation/system"`,
+  `"${BASE}/foundation/types"`,
+  `"${BASE}/foundation/i18n"`,
+  `"${BASE}/foundation/format"`,
+];
 
 const lines = (...text: string[]) => `${text.join('\n')}\n`;
 const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -288,6 +306,12 @@ export const SNIPPETS: Snippet[] = [
         '      code: "${3:Code}"',
         '      description: "${4:Description}"$0',
       ),
+  },
+  {
+    name: 'ge-import',
+    description: 'An import of a package of the base, with the name apps give it',
+    where: 'go',
+    body: () => lines(`import \${1|${PACKAGES.join(',')}|}$0`),
   },
   {
     name: 'ge-register',

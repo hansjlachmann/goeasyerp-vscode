@@ -32,6 +32,8 @@ type `ge-table` in `tables/`, it is not offered; it belongs in `custom/tables/`.
 | `ge-reportlayout` | `custom/reports/` | The layout of a printed report | number, name, data item, the three columns' fields |
 | `ge-menu` | `menus/` | An entry of the main menu | menu file, sub-menu, after, name, page number |
 | `ge-texts` | `translations/<language>/` | The captions of a table and its fields | table, caption, field captions |
+| `ge-tablelogic-<Table>` | Go files | The triggers of one table: its type, `OnValidate_` for a field you choose (your app's fields first), `OnInsert` and `OnModify`. It also adds the line to `Register` and the import. Offered for every table your app may add logic to and has none for yet, once you have compiled against the base | field |
+| `ge-import` | Go files, below the `package` line | An import of a package of the base, with the name apps give it (`gtables` for the records, `fcodeunits` for a button's result …) | package |
 | `ge-register` | Go files | The `Register` function | none |
 | `ge-tablelogic` | Go files | The triggers of a table | table, name, field |
 | `ge-function` | Go files | A function that a page's button runs | table, name, function |

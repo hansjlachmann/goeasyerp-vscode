@@ -379,7 +379,9 @@ describe(`a new app on base ${version}`, () => {
       await put(`translations/${language}/tables.yaml`, text('ge-texts'));
     }
 
-    const goSnippets = SNIPPETS.filter((snippet) => snippet.where === 'go' && fits(snippet));
+    const goSnippets = SNIPPETS.filter(
+      (snippet) => snippet.where === 'go' && snippet.name !== 'ge-import' && fits(snippet),
+    );
     let code = 'package snippets\n';
     for (const snippet of goSnippets) {
       const imports = missingImports(code, snippet.imports ?? []);

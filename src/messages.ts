@@ -79,6 +79,7 @@ export const messages = {
   writesNumber: (detail: string) =>
     `${detail} · writes the number: names need GoEasyERP 0.1.219 (Upgrade Local Container)`,
   ownTable: 'A table of your app',
+  tableLogic: (table: string) => `GoEasyERP: Triggers of the table ${table}`,
   tableHover: (name: string, id: number) => `**${name}**: table ${id} of the base application`,
   pageHover: (name: string, id: number) => `**${name}**: page ${id} of the base application`,
   state: { running: 'running', stopped: 'stopped', absent: 'not running' },

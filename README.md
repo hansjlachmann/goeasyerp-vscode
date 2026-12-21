@@ -141,6 +141,8 @@ your app's prefix and the next free numbers. **Tab** moves to the next placehold
 | `ge-reportlayout` | `custom/reports/` | The layout of a printed report |
 | `ge-menu` | `menus/` | A main menu entry |
 | `ge-texts` | `translations/` | Texts in one language |
+| `ge-tablelogic-<Table>` | Go files | The triggers of one table, such as `ge-tablelogic-SalesHeader`, registered in `Register` |
+| `ge-import` | Go files | An import of a base package, such as `gtables` for the records |
 | `ge-register` | Go files | The `Register` function |
 | `ge-tablelogic` | Go files | A table's triggers |
 | `ge-function` | Go files | A function for a page's button |

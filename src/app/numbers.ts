@@ -100,6 +100,15 @@ async function layoutNumbers(directory: string, read: ReadText): Promise<number[
   return matches(paths, /^[ \t]+id:\s*(\d+)/gm, read);
 }
 
+/** The app's Go code without its tests, its comments left out. */
+export async function appCode(directory: string, read: ReadText = readSaved): Promise<string> {
+  let code = '';
+  for (const path of await files(directory, '.', /(?<!_test)\.go$/)) {
+    code += (await read(path)).replaceAll(COMMENT, '$1');
+  }
+  return code;
+}
+
 /**
  * A printed report is Go code and a layout with the same number. The highest number that has
  * the code and no layout yet, and the other way round; undefined when there is none.
@@ -108,10 +117,7 @@ export async function unpairedReports(
   directory: string,
   read: ReadText = readSaved,
 ): Promise<{ withoutLayout: number | undefined; withoutCode: number | undefined }> {
-  let code = '';
-  for (const path of await files(directory, '.', /(?<!_test)\.go$/)) {
-    code += (await read(path)).replaceAll(COMMENT, '$1');
-  }
+  const code = await appCode(directory, read);
   const registered = [...code.matchAll(/\breports\.Register\(\s*(\w+)/g)].map(([, id]) =>
     Number(
       /^\d+$/.test(id) ? id : new RegExp(`\\b${id}(?:\\s+int)?\\s*=\\s*(\\d+)`).exec(code)?.[1],

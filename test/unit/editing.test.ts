@@ -14,6 +14,7 @@ import {
   expand,
   FIELD_TYPES,
   missingImports,
+  PACKAGES,
   SNIPPETS,
   snippetsFor,
 } from '../../src/snippets/snippets';
@@ -158,6 +159,26 @@ describe('snippets', () => {
         () => parse(expand(snippet.body({ ...context, names: true }))) as unknown,
       ).not.toThrow();
     }
+  });
+
+  it('import the packages of the base, with their names', () => {
+    const body = SNIPPETS.find((s) => s.name === 'ge-import')!.body(context);
+    expect(expand(body)).toBe(
+      'import gtables "github.com/hansjlachmann/goeasyerp/backend/generated/tables"\n',
+    );
+    expect(PACKAGES).toContain(
+      'fcodeunits "github.com/hansjlachmann/goeasyerp/backend/foundation/codeunits"',
+    );
+    expect(PACKAGES).toContain(
+      '"github.com/hansjlachmann/goeasyerp/backend/business-logic/codeunits"',
+    );
+    // every package of the snippets' own imports can be chosen
+    for (const snippet of SNIPPETS) {
+      for (const spec of snippet.imports ?? []) {
+        expect(PACKAGES).toContain(spec);
+      }
+    }
+    expect(PACKAGES.join()).not.toMatch(/[|$}]/);
   });
 
   it('fill repeated and chosen placeholders', () => {
