@@ -8,9 +8,16 @@ export const SCHEMAS = [
   'page-extension',
   'menu-extension',
   'translations',
+  'report-layout',
 ] as const;
 
 export type SchemaName = (typeof SCHEMAS)[number];
+
+const OWN_OBJECTS: Partial<Record<string, SchemaName>> = {
+  tables: 'table',
+  pages: 'page',
+  reports: 'report-layout',
+};
 
 /**
  * The schema of a file of the app, by its path in the app's folder: the files the build reads,
@@ -34,9 +41,9 @@ export function schemaName(path: string): SchemaName | undefined {
   if (extension && parts[0] === 'menus') {
     return 'menu-extension';
   }
-  // an app's own tables and pages: a file directly in the folder, never an extension
+  // an app's own tables, pages and report layouts: directly in the folder, never an extension
   if (!extension && parts.length === 3 && parts[0] === 'custom') {
-    return parts[1] === 'tables' ? 'table' : parts[1] === 'pages' ? 'page' : undefined;
+    return OWN_OBJECTS[parts[1]];
   }
   if (parts.length === 3 && parts[0] === 'translations') {
     return 'translations';

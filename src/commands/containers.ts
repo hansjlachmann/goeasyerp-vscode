@@ -21,6 +21,8 @@ const INSTALL_PAGES: Partial<Record<NodeJS.Platform, string>> = {
 type Report = (step: string) => void;
 
 export class ContainerCommands {
+  private dockerWarned = false;
+
   private busy = false;
 
   constructor(
@@ -65,6 +67,7 @@ export class ContainerCommands {
   private async dockerReady(): Promise<boolean> {
     const state = await this.docker.state();
     if (state === 'ready') {
+      void this.warnOldDocker();
       return true;
     }
     const text = {
@@ -79,6 +82,18 @@ export class ContainerCommands {
       }
     });
     return false;
+  }
+
+  /** Once a session: an engine before 28 lets other computers reach ports on 127.0.0.1. */
+  private async warnOldDocker(): Promise<void> {
+    if (this.dockerWarned) {
+      return;
+    }
+    this.dockerWarned = true;
+    const version = await this.docker.engineVersion().catch(() => undefined);
+    if (version && Number(version.split('.')[0]) < 28) {
+      void vscode.window.showWarningMessage(messages.oldDocker(version));
+    }
   }
 
   private async create(): Promise<void> {

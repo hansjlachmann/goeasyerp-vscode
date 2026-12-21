@@ -36,6 +36,13 @@ export class Docker {
     return compose.code === 0 ? 'ready' : 'noCompose';
   }
 
+  /** The version of the Docker Engine, such as 28.1.1; undefined when it cannot be read. */
+  async engineVersion(): Promise<string | undefined> {
+    const result = await this.run('docker', ['version', '--format', '{{.Server.Version}}']);
+    const version = result.stdout.trim();
+    return result.code === 0 && /^\d+\.\d+/.test(version) ? version : undefined;
+  }
+
   /** Runs a Compose command for one container, in the folder holding its files. */
   async compose(
     folder: string,

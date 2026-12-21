@@ -1,3 +1,5 @@
+import { atLeast, REPORTS_FROM, ROUTINES_FROM } from '../version';
+
 /** The values of the app a snippet is filled with. */
 export interface Context {
   prefix: string;
@@ -5,6 +7,11 @@ export interface Context {
   table: number;
   page: number;
   field: number;
+  /** The number of a report's Go code: that of a layout without code, else the next free one. */
+  report: number;
+  /** The number of a report's layout: that of its file's name, of code without a layout, … */
+  layout: number;
+  routine: number;
   /** Whether the base in use reads an extension's table or page by name. */
   names: boolean;
 }
@@ -14,7 +21,17 @@ export interface Snippet {
   name: string;
   description: string;
   /** Where it fits: a folder of the app for YAML, or Go files. */
-  where: 'custom/tables' | 'tables' | 'custom/pages' | 'pages' | 'menus' | 'translations' | 'go';
+  where:
+    | 'custom/tables'
+    | 'tables'
+    | 'custom/pages'
+    | 'pages'
+    | 'custom/reports'
+    | 'menus'
+    | 'translations'
+    | 'go';
+  /** The first base release that has what it writes; left out: all the extension works with. */
+  from?: string;
   /** In the editor's snippet syntax. */
   body: (context: Context) => string;
   /** Go packages the code uses, as import specifications. */
@@ -26,6 +43,9 @@ const TABLES = `gtables "${BASE}/generated/tables"`;
 const RESULT = `fcodeunits "${BASE}/foundation/codeunits"`;
 const FUNCTIONS = `"${BASE}/foundation/functions"`;
 const SALES = `"${BASE}/business-logic/salesposting"`;
+const REPORTS = `"${BASE}/business-logic/reports"`;
+const PAGES = `"${BASE}/business-logic/pages"`;
+const ROUTINES = `"${BASE}/business-logic/codeunits"`;
 
 const lines = (...text: string[]) => `${text.join('\n')}\n`;
 const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -188,6 +208,60 @@ export const SNIPPETS: Snippet[] = [
       ),
   },
   {
+    name: 'ge-reportlayout',
+    description: 'The layout of a printed report (its code: ge-report)',
+    where: 'custom/reports',
+    from: REPORTS_FROM,
+    body: ({ layout }) =>
+      lines(
+        '# Positions and widths are millimetres; A4 portrait less these margins is 180 wide',
+        'report:',
+        `  id: \${1:${layout}}`,
+        '  name: ${2:Customer List}',
+        '  page:',
+        '    size: A4',
+        '    orientation: portrait',
+        '    margins: {top: 12, bottom: 12, left: 15, right: 15}',
+        '  font_size: 9',
+        '  data_items:',
+        '    - name: ${3:Customer}',
+        '      sections:',
+        '        - type: header',
+        '          print_on_every_page: true',
+        '          height: 14',
+        '          elements:',
+        '            - {text: TITLE, x: 0, y: 0, width: 110, bold: true, size: 12}',
+        '            - {value: company_name, x: 0, y: 6, width: 110}',
+        '            - {value: today, x: 130, y: 0, width: 50, align: right}',
+        '            - {text: PAGE, x: 130, y: 4.5, width: 40, align: right}',
+        '            - {page_no: true, x: 170, y: 4.5, width: 10, align: right}',
+        '        - type: header',
+        '          print_if: filter_text',
+        '          height: 6',
+        '          elements:',
+        '            - {value: filter_text, x: 0, y: 0, width: 180, wrap: true}',
+        '        - type: header',
+        '          print_on_every_page: true',
+        '          height: 7',
+        '          elements:',
+        '            - {caption: "${4:no}", x: 0, y: 0, width: 25, bold: true}',
+        '            - {caption: "${5:name}", x: 26, y: 0, width: 110, bold: true}',
+        '            - {caption: "${6:balance_lcy}", x: 140, y: 0, width: 40, align: right, bold: true}',
+        '            - {line: true, x: 0, y: 5}',
+        '        - type: body',
+        '          height: 4.5',
+        '          elements:',
+        '            - {field: "${4:no}", x: 0, y: 0, width: 25}',
+        '            - {field: "${5:name}", x: 26, y: 0, width: 110}',
+        '            - {field: "${6:balance_lcy}", x: 140, y: 0, width: 40, align: right}',
+        '        - type: footer',
+        '          height: 8',
+        '          elements:',
+        '            - {text: TOTAL, x: 0, y: 2, width: 110, bold: true}',
+        '            - {total: "${6:balance_lcy}", x: 140, y: 2, width: 40, align: right, bold: true}$0',
+      ),
+  },
+  {
     name: 'ge-menu',
     description: 'An entry of the main menu',
     where: 'menus',
@@ -303,18 +377,139 @@ export const SNIPPETS: Snippet[] = [
         '}',
       ),
   },
+  {
+    name: 'ge-report',
+    description: 'A printed report (its layout: ge-reportlayout in custom/reports)',
+    where: 'go',
+    from: REPORTS_FROM,
+    imports: [TABLES, REPORTS],
+    body: ({ prefix, report }) =>
+      lines(
+        '// ${2:customerList}ID is the number of the report. Its layout has the same number:',
+        `// custom/reports/${report}-<name>.yaml`,
+        `const \${2:customerList}ID = ${report}`,
+        '',
+        '// register${1:CustomerList} makes the report: call it in Register. A menu entry or a button',
+        `// prints it with run_object: "report:${report}"`,
+        'func register${1:CustomerList}() {',
+        `\treports.Register(\${2:customerList}ID, "${prefix}-\${3:customer-list}", func() reports.Report {`,
+        '\t\treturn &${2:customerList}{}',
+        '\t})',
+        '}',
+        '',
+        'type ${2:customerList} struct{}',
+        '',
+        'func (r *${2:customerList}) Definition() *reports.Definition {',
+        '\treturn &reports.Definition{',
+        '\t\tOnPreReport: func(run *reports.Run) error {',
+        '\t\t\trun.SetHead() // the values company_name, today and user_id',
+        '\t\t\treturn nil',
+        '\t\t},',
+        '\t\tDataItems: []*reports.DataItem{{',
+        '\t\t\tName:                "${4:Customer}", // the data item of the layout',
+        '\t\t\tTable:               gtables.${4:Customer}TableName,',
+        '\t\t\tKey:                 []string{"${5:no}"},',
+        '\t\t\tRequestFilterFields: []string{"${5:no}"},',
+        '\t\t\tOnPreDataItem:       reports.Trigger(r.onPreDataItem),',
+        '\t\t\tOnAfterGetRecord:    reports.Trigger(r.onAfterGetRecord),',
+        '\t\t}},',
+        '\t}',
+        '}',
+        '',
+        'func (r *${2:customerList}) onPreDataItem(rec *gtables.${4:Customer}, run *reports.Run) error {',
+        "\trun.SetFilterText(rec) // the value filter_text: the user's filters",
+        '\treturn nil',
+        '}',
+        '',
+        '// onAfterGetRecord runs for each record, before it is printed',
+        'func (r *${2:customerList}) onAfterGetRecord(rec *gtables.${4:Customer}, run *reports.Run) error {',
+        '\trec.CalcFields("${6:balance_lcy}") // a calculated field the layout prints',
+        '\t$0',
+        '\treturn nil',
+        '}',
+      ),
+  },
+  {
+    name: 'ge-routine',
+    description: 'A routine, run from the menu, a button or the Job Queue',
+    where: 'go',
+    from: ROUTINES_FROM,
+    imports: [TABLES, ROUTINES],
+    body: ({ routine }) =>
+      lines(
+        '// register${1:UpdateCustomers} makes the routine: call it in Register. A menu entry or a button',
+        `// runs it with run_object: "codeunit:${routine}", and so can the Job Queue`,
+        'func register${1:UpdateCustomers}() {',
+        '\tcodeunits.RegisterRoutine(codeunits.Routine{',
+        `\t\tID:   ${routine},`,
+        '\t\tName: "${2:Update Customers}",',
+        '\t\tRun:  ${3:updateCustomers},',
+        '\t})',
+        '}',
+        '',
+        '// ${3:updateCustomers} saves all its changes, or none when it returns an error',
+        'func ${3:updateCustomers}(run *codeunits.RoutineRun) error {',
+        '\treturn run.Transaction(func() error {',
+        '\t\trec := gtables.New${4:Customer}(run)',
+        '\t\tfor found := rec.FindSet(); found; found = rec.Next() {',
+        '\t\t\t$0',
+        '\t\t\terr := rec.ModifyOrError(true)',
+        '\t\t\tif err != nil {',
+        '\t\t\t\treturn err',
+        '\t\t\t}',
+        '\t\t}',
+        '\t\treturn nil',
+        '\t})',
+        '}',
+      ),
+  },
+  {
+    name: 'ge-pagetriggers',
+    description: 'Triggers of a page',
+    where: 'go',
+    from: REPORTS_FROM,
+    imports: [TABLES, PAGES],
+    body: () =>
+      lines(
+        '// register${1:CustomerCard}Triggers makes the triggers of page ${2:21}: call it in Register',
+        'func register${1:CustomerCard}Triggers() {',
+        '\tpages.OnOpenPage(${2:21}, open${1:CustomerCard})',
+        '\tpages.OnNewRecord(${2:21}, new${1:CustomerCard})',
+        '\tpages.OnAfterGetRecord(${2:21}, show${1:CustomerCard})',
+        '}',
+        '',
+        '// open${1:CustomerCard} runs when the page opens: page.SetFilter sets a filter the user cannot remove',
+        'func open${1:CustomerCard}(_ *gtables.${3:Customer}, page *pages.Open) error {',
+        '\treturn nil',
+        '}',
+        '',
+        '// new${1:CustomerCard} gives a new record its first values on this page',
+        'func new${1:CustomerCard}(rec, xRec *gtables.${3:Customer}, belowXRec bool) {',
+        '}',
+        '',
+        '// show${1:CustomerCard} runs for each record shown, in a list for every row: page.SetValue fills a',
+        '// calculated field, page.SetEditable and page.SetVisible switch a field',
+        'func show${1:CustomerCard}(rec *gtables.${3:Customer}, page *pages.Control) {',
+        '\t$0',
+        '}',
+      ),
+  },
 ];
 
-/** The snippets that fit a file, given its path from the app's folder (forward slashes). */
-export function snippetsFor(path: string): Snippet[] {
+/**
+ * The snippets that fit a file, given its path from the app's folder (forward slashes), and the
+ * base version in use.
+ */
+export function snippetsFor(path: string, version: string | undefined): Snippet[] {
+  const known = SNIPPETS.filter(({ from }) => from === undefined || atLeast(version, from));
   if (path.split('/').some((part) => part.startsWith('.'))) {
     return [];
   }
   if (path.endsWith('.go')) {
-    return SNIPPETS.filter((snippet) => snippet.where === 'go');
+    return known.filter((snippet) => snippet.where === 'go');
   }
   return /\.ya?ml$/.test(path)
-    ? SNIPPETS.filter((snippet) => snippet.where !== 'go' && path.startsWith(`${snippet.where}/`))
+    ? known.filter((snippet) => snippet.where !== 'go' && path.startsWith(`${snippet.where}/`))
     : [];
 }
 

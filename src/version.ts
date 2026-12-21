@@ -4,9 +4,26 @@ export const MIN_BASE_VERSION = '0.1.194';
 /** The first base release in which an extension names the table or page it extends by name. */
 export const NAMES_FROM = '0.1.219';
 
+/** The first base release that lists the texts an app lacks. */
+export const TEXT_CHECK_FROM = '0.1.229';
+
+/** The first base release in which an app can have routines. */
+export const ROUTINES_FROM = '0.1.232';
+
+/** The first base release in which an app can have printed reports and page triggers. */
+export const REPORTS_FROM = '0.1.233';
+
+/** The first base release whose build checks an app's Go code against the names it may use. */
+export const TYPE_CHECK_FROM = '0.1.238';
+
+/** Whether a base version is the given one or newer; false when it is not known. */
+export function atLeast(version: string | undefined, from: string): boolean {
+  return version !== undefined && isVersion(version) && compareVersions(version, from) >= 0;
+}
+
 /** Whether a base version reads a table or page extension's object by name; false when unknown. */
 export function acceptsNames(version: string | undefined): boolean {
-  return version !== undefined && isVersion(version) && compareVersions(version, NAMES_FROM) >= 0;
+  return atLeast(version, NAMES_FROM);
 }
 
 const VERSION = /^(\d+)\.(\d+)\.(\d+)$/;

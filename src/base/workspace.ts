@@ -5,11 +5,13 @@ import { parse } from 'yaml';
 import { appDirectory, type App } from '../app/application';
 import type { DownloadOptions } from '../download';
 import { goEnvironment, requiredGoVersion, type GoToolchain } from '../go/toolchain';
-import type { Runner } from '../runner';
+import type { Runner, RunResult } from '../runner';
+import { atLeast, TEXT_CHECK_FROM } from '../version';
 import { definitionsHash } from './definitions';
 import { goWork, minimumBaseVersion, requiredBaseVersion, writeGoWork } from './gowork';
 import { AppError, errorMessages, locate } from './problems';
 import { ensureSource, type FetchSource } from './source';
+import { readTextReport, type TextReport } from './texts';
 
 const FOLDER = '.goeasyerp';
 const WORK = `${FOLDER}/work`;
@@ -115,6 +117,46 @@ export class BaseWorkspace {
   /** Merges anew, after any other task on the work copy. */
   sync(version: string, options: SyncOptions = {}): Promise<SyncResult> {
     return this.exclusive(() => this.merge(version, options));
+  }
+
+  /**
+   * The texts the app lacks, in every language of the base; undefined for a base that cannot
+   * tell. Throws AppError for errors in the app. To be called within exclusive().
+   */
+  async checkTexts(
+    version: string,
+    options: Pick<SyncOptions, 'signal'> = {},
+  ): Promise<TextReport | undefined> {
+    const source = this.path(FOLDER, 'base', version);
+    if (!atLeast(version, TEXT_CHECK_FROM) || !(await exists(join(source, 'go.mod')))) {
+      return undefined;
+    }
+    const goMod = await readFile(join(source, 'go.mod'), 'utf8');
+    const toolchain = await this.toolchains.ensure(requiredGoVersion(goMod), options);
+    const args = [
+      'run',
+      './tools/extmerge',
+      '--check-texts',
+      '--json',
+      '--core',
+      join(source, 'backend/definitions'),
+      '--translations',
+      join(source, 'translations'),
+      '--extensions',
+      appDirectory(this.app),
+    ];
+    // It writes nothing here, so it runs in the base as downloaded: it needs no merge.
+    const result = await this.run(join(toolchain.goroot, 'bin', 'go'), args, {
+      cwd: source,
+      env: goEnvironment(toolchain, process.env, { GOWORK: 'off' }),
+      signal: options.signal,
+    });
+    // It fails when texts are missing too, after listing them.
+    const report = readTextReport(result.stdout);
+    if (!report) {
+      throw await this.failure(args, result);
+    }
+    return report;
   }
 
   /**
@@ -262,16 +304,20 @@ export class BaseWorkspace {
       signal: options.signal,
       onOutput: options.onOutput,
     });
-    if (result.code === 0) {
-      return;
+    if (result.code !== 0) {
+      throw await this.failure(args, result);
     }
+  }
+
+  /** What went wrong: errors in the app, with their places, or a failure of the tool. */
+  private async failure(args: string[], result: RunResult): Promise<Error> {
     const messages = errorMessages(`${result.stdout}\n${result.stderr}`);
     if (messages.length === 0) {
-      throw new Error(`go ${args[0]}: ${result.stderr.trim().split('\n').at(-1) ?? ''}`);
+      return new Error(`go ${args[0]}: ${result.stderr.trim().split('\n').at(-1) ?? ''}`);
     }
     const directory = appDirectory(this.app);
     const prefix = await this.prefix();
-    throw new AppError(
+    return new AppError(
       await Promise.all(messages.map((message) => locate(message, directory, prefix))),
     );
   }

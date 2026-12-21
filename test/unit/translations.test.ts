@@ -75,9 +75,7 @@ describe('the texts an app needs', () => {
 });
 
 describe('translation files', () => {
-  const texts = [
-    { file: 'tables' as const, key: ['tables', 'customer', 'fields', 'lp_points'], text: 'Points' },
-  ];
+  const texts = [{ key: ['tables', 'customer', 'fields', 'lp_points'], text: 'Points' }];
 
   it('creates a file', () => {
     expect(addTexts('', texts)).toBe(
@@ -97,6 +95,15 @@ describe('translation files', () => {
     const old = 'tables:\n  customer:\n    fields:\n      lp_points: Poeng\n';
     expect(parse(addTexts(old, texts))).toEqual(parse(old));
     expect(parse(addTexts('tables:\n', texts))).toEqual(parse(addTexts('', texts)));
+  });
+
+  it('finds a number used as a key, with quotes or without', () => {
+    const text = [{ key: ['reports', '50000', 'texts', 'TITLE'], text: 'List' }];
+    const written = { reports: { 50000: { caption: 'A', texts: { TITLE: 'List' } } } };
+    for (const number of ['50000', '"50000"']) {
+      expect(parse(addTexts(`reports:\n  ${number}:\n    caption: A\n`, text))).toEqual(written);
+    }
+    expect(addTexts('', text)).toContain('"50000":');
   });
 
   it('reads the keys of a file', () => {

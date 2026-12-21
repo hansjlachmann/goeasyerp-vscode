@@ -18,9 +18,20 @@ describe('files the base passes over', () => {
 
   it('reads only .yaml files directly in the folders of own objects', () => {
     expect(skipped('custom/tables/50000.yaml')).toBeUndefined();
+    expect(skipped('custom/tables/50000-tier.yaml')).toBeUndefined();
+    expect(skipped('custom/reports/50000-list.yaml')).toBeUndefined();
+    expect(skipped('custom/reports/50000-list.yml')).toBe('notObject');
     expect(skipped('custom/tables/50000.yml')).toBe('notObject');
     expect(skipped('custom/pages/50000.extend.yaml')).toBe('notObject');
     expect(skipped('custom/tables/more/50000.yaml')).toBe('subfolder');
+  });
+
+  it('names a new object whose file does not start with its number', () => {
+    expect(skipped('custom/tables/50000-loyalty-tier.yaml')).toBeUndefined();
+    expect(skipped('custom/pages/50001.yaml')).toBeUndefined();
+    expect(skipped('custom/tables/loyalty-tier.yaml')).toBe('unnumbered');
+    expect(skipped('custom/pages/tiers-50001.yaml')).toBe('unnumbered');
+    expect(skipped('custom/reports/list.yaml')).toBe('unnumbered');
   });
 
   it('leaves other files alone', () => {

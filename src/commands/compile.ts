@@ -1,6 +1,9 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import * as vscode from 'vscode';
 import { appDirectory } from '../app/application';
 import { AppError, type Problem } from '../base/problems';
+import { missingByFile, type MissingText } from '../base/texts';
 import type { BaseWorkspace } from '../base/workspace';
 import { compile, type CompileOptions, type CompileResult } from '../build/compile';
 import type { Finding } from '../build/audit';
@@ -17,6 +20,7 @@ const MATCHERS = ['$go'];
 /** The compile task (Ctrl+Shift+B) and the commands to compile and package. */
 export class CompileCommands implements vscode.TaskProvider {
   private readonly audit = vscode.languages.createDiagnosticCollection('goeasyerp-audit');
+  private readonly texts = vscode.languages.createDiagnosticCollection('goeasyerp-texts');
   private readonly go = vscode.languages.createDiagnosticCollection('goeasyerp-go');
 
   constructor(
@@ -29,6 +33,7 @@ export class CompileCommands implements vscode.TaskProvider {
     return [
       this.audit,
       this.go,
+      this.texts,
       vscode.tasks.registerTaskProvider(TYPE, this),
       vscode.commands.registerCommand('goeasyerp.compile', () => this.start()),
       vscode.commands.registerCommand('goeasyerp.packageApp', () => this.package()),
@@ -99,12 +104,14 @@ export class CompileCommands implements vscode.TaskProvider {
   ): Promise<CompileResult> {
     this.audit.clear();
     this.go.clear();
+    this.texts.clear();
     try {
       const result = await compile(workspace, version, this.runner, {
         ...options,
         onBase: (base) => this.base.apply(workspace, base),
       });
       this.showFindings(result.findings);
+      this.showMissingTexts(appDirectory(workspace.app), result.missingTexts);
       if (listGo) {
         this.show(this.go, 'go', result.goProblems);
       }
@@ -120,6 +127,33 @@ export class CompileCommands implements vscode.TaskProvider {
 
   showFindings(findings: Finding[]): void {
     this.show(this.audit, 'GoEasyERP audit', findings);
+  }
+
+  /** Update Translations has written the missing texts. */
+  clearMissingTexts(): void {
+    this.texts.clear();
+  }
+
+  /** A warning on each translation file that lacks texts, or on application.yaml without one. */
+  private showMissingTexts(directory: string, missing: MissingText[]): void {
+    const warnings = new Map<string, vscode.Diagnostic[]>();
+    for (const [file, texts] of missingByFile(missing)) {
+      const path = join(directory, file);
+      const place = existsSync(path) ? path : join(directory, 'application.yaml');
+      const warning = new vscode.Diagnostic(
+        new vscode.Range(0, 0, 0, Number.MAX_SAFE_INTEGER),
+        messages.textsMissing(
+          file,
+          texts.map((text) => text.key),
+        ),
+        vscode.DiagnosticSeverity.Warning,
+      );
+      warning.source = SOURCE;
+      warnings.set(place, [...(warnings.get(place) ?? []), warning]);
+    }
+    for (const [place, found] of warnings) {
+      this.texts.set(vscode.Uri.file(place), found);
+    }
   }
 
   private async compile(write: (text: string) => void, signal: AbortSignal): Promise<boolean> {

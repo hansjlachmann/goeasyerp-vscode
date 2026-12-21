@@ -11,6 +11,8 @@ export const messages = {
     'Docker is installed but cannot be reached. Start Docker, and check that your user may use it.',
   dockerNoCompose: 'Docker Compose is required and is not installed.',
   installDocker: 'Install Docker',
+  oldDocker: (version: string) =>
+    `Docker Engine ${version} is older than 28. With it, other computers on your network can reach the container's debugger. Update Docker, or put GOEASYERP_DEBUG=false in the container's .env file.`,
 
   busy: 'Another container operation is running. Wait until it has finished.',
   failed: (reason: string) => `GoEasyERP: ${reason}`,
@@ -114,9 +116,11 @@ export const messages = {
     notExtension:
       'The base does not read this file, so nothing in it is added. A file in tables, pages or menus must end in ".extend.yaml".',
     notObject:
-      'The base does not read this file. A file in custom/tables or custom/pages must end in ".yaml", not ".yml" or ".extend.yaml".',
+      'The base does not read this file. A file in custom/tables, custom/pages or custom/reports must end in ".yaml", not ".yml" or ".extend.yaml".',
     subfolder:
-      'The base does not read this file. Put it directly in custom/tables or custom/pages, not in a subfolder.',
+      'The base does not read this file. Put it directly in custom/tables, custom/pages or custom/reports, not in a subfolder.',
+    unnumbered:
+      'The build refuses this file from GoEasyERP 0.1.236 on: the file of a new table, page or report layout starts with its number, as in 50000-loyalty-tier.yaml.',
   },
   pickBaseVersion: 'Base version the app is built against',
   serverUnreachable: (server: string) => `${server} does not answer.`,
@@ -128,15 +132,22 @@ export const messages = {
 
   translationsNeedBase: 'Run GoEasyERP: Download Base first.',
   translationsAdded: (count: number) =>
-    `Added ${count} texts to translations/. Those marked "# translate" are still English.`,
+    `Added ${count} texts to translations/. Those marked "# translate" are still to be translated.`,
   translationsUpToDate: 'The translation files have every text of the app.',
   translationsIncomplete: (count: number) =>
-    `Added ${count} texts, but some files were left out. See the output.`,
+    `Added ${count} texts, but not everything could be checked. See the output.`,
   translationsSkipped: (file: string) => `${file} is not valid YAML: nothing was taken from it.`,
+  translationsUnchecked: (reason: string) =>
+    `The base could not check the texts, so those of reports, routines and messages may be missing: ${reason}`,
+  checkingTexts: 'Checking the texts',
+  textsMissing: (file: string, keys: string[]) =>
+    `Missing in ${file}: ${keys.slice(0, 5).join(', ')}${keys.length > 5 ? ` and ${keys.length - 5} more` : ''}. Run GoEasyERP: Update Translations.`,
+  textsUnchecked: (reason: string) => `The texts were not checked: ${reason}`,
   translationsUnused: (keys: string) => `Texts that no definition uses: ${keys}`,
 
   compileTask: 'Compile',
   auditing: 'App audit',
+  typeChecking: "App audit: the base's names the code uses",
   refused: 'REFUSED',
   approved: 'approved',
   packaged: (path: string) => `Package: ${path}`,

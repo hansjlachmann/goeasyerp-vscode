@@ -11,6 +11,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { findApp } from '../../src/app/application';
 import { writeApp } from '../../src/app/template';
+import { asText, missingByFile } from '../../src/base/texts';
+import { addTexts } from '../../src/base/translations';
 import { compile } from '../../src/build/compile';
 import { AppError } from '../../src/base/problems';
 import { readCatalog } from '../../src/base/catalog';
@@ -19,8 +21,8 @@ import { actionNames, buttonNames, pageLayout, tableFields } from '../../src/bas
 import { BaseWorkspace } from '../../src/base/workspace';
 import { goEnvironment, GoToolchains, type GoToolchain } from '../../src/go/toolchain';
 import { run } from '../../src/runner';
-import { expand, missingImports, SNIPPETS } from '../../src/snippets/snippets';
-import { acceptsNames } from '../../src/version';
+import { expand, missingImports, SNIPPETS, type Snippet } from '../../src/snippets/snippets';
+import { acceptsNames, atLeast, REPORTS_FROM, TEXT_CHECK_FROM } from '../../src/version';
 import { TESTED_BASE_VERSION } from './version';
 
 const version = process.env.BASE_VERSION ?? TESTED_BASE_VERSION;
@@ -66,6 +68,55 @@ func main() {
 	}
 	if err != nil {
 		panic(err)
+	}
+}
+`;
+
+/** What the snippets' comments tell to call in Register. */
+const REGISTERED: Partial<Record<string, string>> = {
+  'ge-report': 'registerCustomerList',
+  'ge-routine': 'registerUpdateCustomers',
+  'ge-pagetriggers': 'registerCustomerCardTriggers',
+};
+
+const PRINTS = `package snippets
+
+import (
+	"testing"
+
+	"github.com/hansjlachmann/goeasyerp/backend/apptest"
+	"github.com/hansjlachmann/goeasyerp/backend/business-logic/reports"
+	gtables "github.com/hansjlachmann/goeasyerp/backend/generated/tables"
+)
+
+func TestSnippets(t *testing.T) {
+	c := apptest.New(t, apptest.App("APP_ID", Register))
+	cust := gtables.NewCustomer(c)
+	cust.No = "C1"
+	cust.Name = "First Customer"
+	err := cust.InsertOrError(true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	paper, err := c.PrintReport(customerListID, reports.RunOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"C1", "First Customer"} {
+		if !paper.Printed(want) {
+			t.Errorf("%q is not printed", want)
+		}
+	}
+	for _, text := range paper.Cut() {
+		t.Error(text)
+	}
+	_, err = c.RunRoutine(50000, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = c.OnAfterGetRecord(21, cust)
+	if err != nil {
+		t.Fatal(err)
 	}
 }
 `;
@@ -285,7 +336,18 @@ describe(`a new app on base ${version}`, () => {
       series: { from: 50000, to: 50099 },
     });
     const names = acceptsNames(version);
-    const context = { prefix: 'sn', table: 50000, page: 50000, field: 50000, names };
+    const context = {
+      prefix: 'sn',
+      table: 50000,
+      page: 50000,
+      field: 50000,
+      report: 50000,
+      layout: 50000,
+      routine: 50000,
+      names,
+    };
+    const fits = ({ from }: Snippet) => from === undefined || atLeast(version, from);
+    const reports = atLeast(version, REPORTS_FROM);
     const text = (name: string, change: Partial<typeof context> = {}) =>
       expand(SNIPPETS.find((s) => s.name === name)!.body({ ...context, ...change }));
     const put = (path: string, content: string) => writeFile(join(app, path), content);
@@ -310,13 +372,16 @@ describe(`a new app on base ${version}`, () => {
     await put('custom/pages/50001-sn-group-card.yaml', text('ge-card', { page: 50001 }));
     await put('pages/21-customer-card.extend.yaml', text('ge-pageext'));
     await put('menus/admin.extend.yaml', text('ge-menu'));
+    if (reports) {
+      await put('custom/reports/50000-customer-list.yaml', text('ge-reportlayout'));
+    }
     for (const language of ['en-US', 'nb-NO', 'da-DK']) {
       await put(`translations/${language}/tables.yaml`, text('ge-texts'));
     }
 
-    const go = SNIPPETS.filter((snippet) => snippet.where === 'go');
+    const goSnippets = SNIPPETS.filter((snippet) => snippet.where === 'go' && fits(snippet));
     let code = 'package snippets\n';
-    for (const snippet of go) {
+    for (const snippet of goSnippets) {
       const imports = missingImports(code, snippet.imports ?? []);
       if (imports) {
         const rows = code.split('\n');
@@ -331,7 +396,10 @@ describe(`a new app on base ${version}`, () => {
 	gtables.RegisterCustomerLogic(customerLogic{})
 	registerReset()
 	salesposting.OnAfterPost.Subscribe(afterSalesPost)
-}`,
+${goSnippets
+  .flatMap(({ name }) => REGISTERED[name] ?? [])
+  .map((call) => `\t${call}()\n`)
+  .join('')}}`,
     );
     await put('register.go', code);
 
@@ -342,6 +410,24 @@ describe(`a new app on base ${version}`, () => {
       write: (line) => lines.push(line),
     });
     expect(result.package, lines.join('\n')).toBeDefined();
+
+    // The base lists the texts the app lacks, and none once they are added.
+    if (atLeast(version, TEXT_CHECK_FROM)) {
+      expect(result.missingTexts.length, lines.join('\n')).toBeGreaterThan(0);
+      for (const [file, texts] of missingByFile(result.missingTexts)) {
+        const content = await readFile(join(app, file), 'utf8').catch(() => '');
+        await put(file, addTexts(content, texts.map(asText)));
+      }
+      expect((await own.checkTexts(version))!.missing).toEqual([]);
+    }
+
+    // The snippets' report prints, and their routine and page triggers run.
+    if (reports) {
+      const id = /id: (\S+)/.exec(await readFile(join(app, 'application.yaml'), 'utf8'))![1];
+      await put('snippets_test.go', PRINTS.replace('APP_ID', id));
+      await own.sync(version);
+      await go(['test', './...'], app);
+    }
 
     // The files, as the snippets and the new app write them, pass the base's own schemas
     // (releases from 0.1.195 have them).

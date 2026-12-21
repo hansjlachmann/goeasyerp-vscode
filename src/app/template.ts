@@ -145,6 +145,7 @@ A GoEasyERP extension app.
 | \`pages/\` | Fields, sections and buttons on base pages: \`<number>-<name>.extend.yaml\` |
 | \`menus/\` | Main menu entries: \`<file>.extend.yaml\` |
 | \`custom/tables/\`, \`custom/pages/\` | The app's own tables and pages |
+| \`custom/reports/\` | The layouts of the app's printed reports: \`<number>-<name>.yaml\` |
 | \`translations/<language>/\` | The app's texts |
 
 How an app is written:
@@ -159,6 +160,7 @@ const FOLDERS = [
   'menus',
   'custom/tables',
   'custom/pages',
+  'custom/reports',
   ...LANGUAGES.map((language) => `translations/${language}`),
 ];
 

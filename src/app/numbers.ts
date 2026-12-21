@@ -50,12 +50,13 @@ async function files(directory: string, folder: string, extension: RegExp): Prom
 }
 
 const YAML = /\.ya?ml$/;
+const COMMENT = /(^|\s)(#|\/\/).*$/gm;
 
 async function matches(paths: string[], pattern: RegExp, read: ReadText): Promise<number[]> {
   const numbers: number[] = [];
   for (const path of paths) {
     // Comments do not use a number. Read as text: a file being edited may not be valid.
-    const text = (await read(path)).replaceAll(/(^|\s)(#|\/\/).*$/gm, '$1');
+    const text = (await read(path)).replaceAll(COMMENT, '$1');
     numbers.push(...[...text.matchAll(pattern)].map((match) => Number(match[1])));
   }
   return numbers;
@@ -86,10 +87,46 @@ export async function usedObjectNumbers(
   // Reports and routines are Go code: every number written there counts, and those run from YAML.
   const code = await files(directory, '.', /\.go$/);
   const definitions = await files(directory, '.', YAML);
+  const layouts = type === 'report' ? await layoutNumbers(directory, read) : [];
   return [
+    ...layouts,
     ...(await matches(code, /(?<![\w.])(\d{4,})(?![\w.])/g, read)),
     ...(await matches(definitions, new RegExp(`${type}:(\\d+)`, 'g'), read)),
   ];
+}
+
+async function layoutNumbers(directory: string, read: ReadText): Promise<number[]> {
+  const paths = await files(directory, 'custom/reports', YAML);
+  return matches(paths, /^[ \t]+id:\s*(\d+)/gm, read);
+}
+
+/**
+ * A printed report is Go code and a layout with the same number. The highest number that has
+ * the code and no layout yet, and the other way round; undefined when there is none.
+ */
+export async function unpairedReports(
+  directory: string,
+  read: ReadText = readSaved,
+): Promise<{ withoutLayout: number | undefined; withoutCode: number | undefined }> {
+  let code = '';
+  for (const path of await files(directory, '.', /(?<!_test)\.go$/)) {
+    code += (await read(path)).replaceAll(COMMENT, '$1');
+  }
+  const registered = [...code.matchAll(/\breports\.Register\(\s*(\w+)/g)].map(([, id]) =>
+    Number(
+      /^\d+$/.test(id) ? id : new RegExp(`\\b${id}(?:\\s+int)?\\s*=\\s*(\\d+)`).exec(code)?.[1],
+    ),
+  );
+  const layouts = await layoutNumbers(directory, read);
+  const highest = (numbers: number[], others: number[]) =>
+    numbers
+      .filter((n) => Number.isInteger(n) && !others.includes(n))
+      .sort((a, b) => a - b)
+      .at(-1);
+  return {
+    withoutLayout: highest(registered, layouts),
+    withoutCode: highest(layouts, registered),
+  };
 }
 
 /**

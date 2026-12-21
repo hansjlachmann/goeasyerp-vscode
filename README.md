@@ -18,7 +18,8 @@ and business logic written in Go.
 ## Requirements
 
 - Visual Studio Code 1.136 or newer.
-- Docker: Docker Desktop on Windows and macOS, Docker Engine with Compose on Linux.
+- Docker: Docker Desktop on Windows and macOS, Docker Engine with Compose on Linux. Docker Engine
+  28 or newer: with an older one, other computers on your network can reach the debugger.
 - On Windows: Docker Desktop with **WSL 2**, running Linux containers.
 - GoEasyERP 0.1.194 or newer, running as a development server. **Create Local Container** sets
   one up.
@@ -76,7 +77,7 @@ To start over with an empty database instead, remove the container and create a 
 | **Create Local Container** | Sets up GoEasyERP in Docker on your computer and makes its first user. Start, stop, upgrade and remove it with the matching commands. |
 | **New App** | Writes a new app with its identity, number series and VS Code settings. |
 | **Download Base** | Fetches the base application's source for the server's version, so code completion and go-to-definition know the base and your app's own fields. |
-| **Compile** (Ctrl+Shift+B) | Builds and checks the app on your computer and writes its package. Errors appear in the Problems panel. Publishes nothing. |
+| **Compile** (Ctrl+Shift+B) | Builds and checks the app on your computer, with the same audit as the server's build, and writes its package. Errors appear in the Problems panel. Publishes nothing. |
 | **Publish** (F5) | Compiles, publishes to the server of the selected launch configuration, shows the build log and opens the browser. The server compiles itself with your app, which takes a few minutes; the notification shows the step and the time. |
 | **Publish without opening** (Ctrl+F5) | The same, without the browser and the debugger. |
 | **Restart Server** | Restarts the server of a local container. |
@@ -137,12 +138,19 @@ your app's prefix and the next free numbers. **Tab** moves to the next placehold
 | `ge-list`, `ge-card` | `custom/pages/` | A list or card page |
 | `ge-pageext` | `pages/` | Fields, a section and a button on a base page |
 | `ge-pagefield` | `pages/` | One field on a base card page |
+| `ge-reportlayout` | `custom/reports/` | The layout of a printed report |
 | `ge-menu` | `menus/` | A main menu entry |
 | `ge-texts` | `translations/` | Texts in one language |
 | `ge-register` | Go files | The `Register` function |
 | `ge-tablelogic` | Go files | A table's triggers |
 | `ge-function` | Go files | A function for a page's button |
 | `ge-subscribe` | Go files | Logic that runs after a sales posting |
+| `ge-report` | Go files | The code of a printed report |
+| `ge-routine` | Go files | A routine for the menu, a button or the Job Queue |
+| `ge-pagetriggers` | Go files | A page's triggers |
+
+`ge-routine` needs GoEasyERP 0.1.232 or newer; `ge-report`, `ge-reportlayout` and
+`ge-pagetriggers` need 0.1.233. They are offered when the base you downloaded has them.
 
 For every snippet's placeholders, worked examples, and what each list and check offers, see
 [Writing an app with snippets and completion](https://github.com/hansjlachmann/goeasyerp-vscode/blob/main/docs/writing-an-app.md).
@@ -176,17 +184,23 @@ actions or menu entries. It creates a folder for each language of the base appli
 the missing texts to `tables.yaml`, `pages.yaml` and `common.yaml`. It never changes a text that
 is there. Texts in other languages than English start in English, marked `# translate`.
 
+With GoEasyERP 0.1.229 or newer it also adds the texts of reports and routines, and each message
+your app has in one language only. **Compile** and **F5** then warn under **View > Problems**
+about texts that are missing.
+
 ## Checked YAML files
 
 While you type, the extension checks your app's YAML files against the base application's own
 description of them: **Ctrl+Space** offers the keys and values, and an unknown or misspelled key is
 underlined. This covers `application.yaml`, table, page and menu extensions, your own tables and
-pages, and translations. The descriptions come with the base source that **Download Base**
+pages, report layouts, and translations. The descriptions come with the base source that **Download Base**
 fetched, so you need GoEasyERP 0.1.195 or newer.
 
 A file with the wrong name for its folder is left out of your app without an error. The extension
 warns about it under **View > Problems**: a file in `tables/`, `pages/` or `menus/` must end in
-`.extend.yaml`, and a file in `custom/tables/` or `custom/pages/` in `.yaml`.
+`.extend.yaml`, and a file in `custom/tables/`, `custom/pages/` or `custom/reports/` in `.yaml`.
+From GoEasyERP 0.1.236 the file of a new table, page or report layout also starts with its number,
+such as `50000-loyalty-tier.yaml`; the extension warns about one that does not.
 
 ## launch.json
 

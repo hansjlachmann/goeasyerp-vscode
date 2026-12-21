@@ -64,7 +64,7 @@ export function activate(context: vscode.ExtensionContext): void {
     ...new PageFields(base, catalogs).register(),
     ...new YamlSchemas(base).register(),
     ...new SkippedFiles(base).register(),
-    ...new TranslationCommands(base, output).register(),
+    ...new TranslationCommands(base, compiler, output).register(),
   );
   // Not awaited: it downloads, and activation must not wait for that.
   void base.activate();

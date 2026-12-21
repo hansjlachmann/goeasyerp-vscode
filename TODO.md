@@ -8,6 +8,12 @@
 - [x] Debug the app's Go code from VS Code: breakpoints, stepping and variables.
 - [x] Load a copy of production into a local container. Not yet tried from VS Code.
 - [ ] Try `breakOnError` against a base release newer than 0.1.227.
+- [x] Support printed reports, page triggers and routines of an app, and the base's check for
+      missing texts (base 0.1.229 to 0.1.233).
+- [x] Follow the base's stricter checks of 0.1.236 to 0.1.247: the type check in Compile,
+      numbered file names, Docker Engine 28.
+- [ ] Run Tests: run the app's Go tests from VS Code. The base's instructions for coding agents
+      name this command already.
 - [ ] Code coverage: show in the editor which lines of Go code have been executed, in the app
       and in the base application (from the downloaded base source; generated code from the
       merged copy). Needs the recording in the base application, below.
@@ -27,4 +33,4 @@
 
 - [ ] Test on Windows.
 - [x] Run the checks on Windows and macOS in CI. Container tests run on Linux only.
-- [ ] Update the setup guide on the website to the current version.
+- [ ] Update the setup guide on the website: reports, routines, page triggers, missing texts.

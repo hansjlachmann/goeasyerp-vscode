@@ -4,11 +4,15 @@ import { entryFor, type Entry } from './catalog';
 
 export type TextFile = 'tables' | 'pages' | 'common';
 
-/** A text the app's definitions need: its key, and the English text to start with. */
+/** A text of the app: its key, and the text to start with. */
 export interface Text {
-  file: TextFile;
   key: string[];
   text: string;
+}
+
+/** A text the app's definitions need, with the file it belongs in. */
+export interface NeededText extends Text {
+  file: TextFile;
 }
 
 /** A definition file of the app, by its path in the app's folder. */
@@ -46,8 +50,8 @@ export function neededTexts(
   definitions: Definition[],
   base: BaseObjects,
   prefix: string,
-): { texts: Text[]; broken: string[] } {
-  const texts = new Map<string, Text>();
+): { texts: NeededText[]; broken: string[] } {
+  const texts = new Map<string, NeededText>();
   const broken: string[] = [];
 
   /** An English text from a name: "lp_BlockedCredit" → "Blocked Credit". */
@@ -210,10 +214,13 @@ export function addTexts(content: string, texts: Text[], mark?: string): string 
   }
   for (const { key, text } of texts) {
     let place = document.contents;
-    for (const [depth, part] of key.entries()) {
+    for (const [depth, name] of key.entries()) {
       if (!isMap(place)) {
         break;
       }
+      // a report's number may be written without quotes, which makes it a number
+      const same = place.items.find(({ key }) => String(isScalar(key) ? key.value : key) === name);
+      const part = same ? same.key : name;
       const child: unknown = place.get(part, true);
       if (depth === key.length - 1) {
         if (child === undefined || (isScalar(child) && child.value === null)) {

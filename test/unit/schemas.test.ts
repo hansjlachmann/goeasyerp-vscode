@@ -10,6 +10,7 @@ describe('the schema of a file of the app', () => {
     expect(schemaName('menus/admin.extend.yaml')).toBe('menu-extension');
     expect(schemaName('custom/tables/50000-group.yaml')).toBe('table');
     expect(schemaName('custom/pages/50000-groups.yaml')).toBe('page');
+    expect(schemaName('custom/reports/50000-list.yaml')).toBe('report-layout');
     expect(schemaName('translations/en-US/tables.yaml')).toBe('translations');
   });
 

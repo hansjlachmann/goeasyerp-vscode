@@ -5,6 +5,7 @@ import { appDirectory, pathInApp, type App } from '../app/application';
 import {
   nextFree,
   readIdentity,
+  unpairedReports,
   usedFieldNumbers,
   usedObjectNumbers,
   type ObjectType,
@@ -49,11 +50,12 @@ export class EditingCommands implements vscode.CompletionItemProvider {
     if (!workspace || !app) {
       return [];
     }
-    const snippets = snippetsFor(this.pathInApp(app, document));
+    const path = this.pathInApp(app, document);
+    const snippets = snippetsFor(path, await workspace.lastVersion());
     if (snippets.length === 0) {
       return [];
     }
-    const context = await this.context(workspace).catch(() => undefined);
+    const context = await this.context(workspace, path).catch(() => undefined);
     if (!context) {
       return []; // application.yaml cannot be read at the moment
     }
@@ -81,16 +83,23 @@ export class EditingCommands implements vscode.CompletionItemProvider {
     return readIdentity(await readOpen(join(appDirectory(app), 'application.yaml')));
   }
 
-  private async context(workspace: BaseWorkspace): Promise<Context> {
+  private async context(workspace: BaseWorkspace, path: string): Promise<Context> {
     const app = workspace.app;
     const directory = appDirectory(app);
     const { prefix, objects, fields } = await this.identity(app);
     const object = async (type: ObjectType) =>
       nextFree(objects, await usedObjectNumbers(directory, type, readOpen)) ?? 0;
+    const { withoutLayout, withoutCode } = await unpairedReports(directory, readOpen);
+    const report = await object('report');
+    // the base wants a layout's number at the start of its file's name
+    const named = /^custom\/reports\/(\d+)-/.exec(path)?.[1];
     return {
       prefix,
       table: await object('table'),
       page: await object('page'),
+      report: withoutCode ?? report,
+      layout: named ? Number(named) : (withoutLayout ?? report),
+      routine: await object('codeunit'),
       field: nextFree(fields, await usedFieldNumbers(directory, readOpen)) ?? 0,
       names: acceptsNames(await workspace.lastVersion()),
     };
@@ -144,6 +153,9 @@ export class EditingCommands implements vscode.CompletionItemProvider {
     }
     if (path.startsWith('custom/pages/')) {
       return 'page';
+    }
+    if (path.startsWith('custom/reports/')) {
+      return 'report';
     }
     const picked = await vscode.window.showQuickPick(
       (['table', 'page', 'report', 'codeunit'] as const).map((type) => ({
