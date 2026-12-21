@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.14](https://github.com/hansjlachmann/goeasyerp-vscode/compare/goeasyerp-v0.1.13...goeasyerp-v0.1.14) (2026-12-21)
+
+
+### Features
+
+* printed reports, routines and page triggers, and the base's stricter checks ([54e2f97](https://github.com/hansjlachmann/goeasyerp-vscode/commit/54e2f978b79672aa06cc7819bf35295c64dd3cec))
+* snippets for a table's triggers and for the base's imports ([372bd59](https://github.com/hansjlachmann/goeasyerp-vscode/commit/372bd59cc57749dfaecc2bf7cfd2f9ff232a7824))
+
+
+### CI/CD
+
+* test against base 0.1.229 ([b7c22e6](https://github.com/hansjlachmann/goeasyerp-vscode/commit/b7c22e69074ba76040b5cb1a690e400a21241a57))
+
 ## [0.1.13](https://github.com/hansjlachmann/goeasyerp-vscode/compare/goeasyerp-v0.1.12...goeasyerp-v0.1.13) (2026-12-14)
 
 
